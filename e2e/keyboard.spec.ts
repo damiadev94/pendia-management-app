@@ -50,6 +50,7 @@ test('create a project and work its tasks without the mouse', async () => {
   const { page } = running
 
   await page.keyboard.press('Control+2')
+  await expect(page.getByRole('heading', { level: 1, name: 'Proyectos' })).toBeFocused()
   await tabTo(page, 'Nuevo proyecto')
   await page.keyboard.press('Enter')
 

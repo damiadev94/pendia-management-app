@@ -5,6 +5,7 @@ import type { AppInfo, IpcChannel, IpcInput, IpcOutput } from '@shared/ipc'
 import {
   createProjectSchema,
   createTaskSchema,
+  daySchema,
   idSchema,
   moveDirectionSchema,
   projectStatusSchema,
@@ -15,6 +16,7 @@ import type { AppDatabase } from './db/client'
 import { DomainError } from './services/errors'
 import * as projects from './services/projects'
 import * as tasks from './services/tasks'
+import * as today from './services/today'
 
 // Every channel: validate the input with Zod, call one service, wrap the result.
 // Errors travel as data ({ ok: false }) because Electron drops custom error fields.
@@ -28,6 +30,7 @@ type Channels = { [C in IpcChannel]: Channel<C> }
 const noInput = z.object({}).strict() as z.ZodType<Record<string, never>>
 const projectRef = z.object({ projectId: idSchema })
 const taskRef = z.object({ taskId: idSchema })
+const dayInput = z.object({ day: daySchema })
 
 export interface IpcDependencies {
   db: AppDatabase
@@ -93,6 +96,20 @@ export function buildChannels({ db, getAppInfo }: IpcDependencies): Channels {
         orderedTaskIds: z.array(idSchema).max(10000)
       }),
       handle: ({ projectId, orderedTaskIds }) => tasks.reorderTasks(db, projectId, orderedTaskIds)
+    },
+    'tasks:plan': {
+      schema: taskRef.extend({ day: daySchema.nullable() }),
+      handle: ({ taskId, day }) => tasks.planTask(db, taskId, day)
+    },
+    'tasks:setTop': {
+      schema: taskRef.extend({ day: daySchema }),
+      handle: ({ taskId, day }) => tasks.setTaskTop(db, taskId, day)
+    },
+    'tasks:clearTop': { schema: taskRef, handle: ({ taskId }) => tasks.clearTaskTop(db, taskId) },
+    'today:get': { schema: dayInput, handle: ({ day }) => today.getToday(db, day) },
+    'today:candidates': {
+      schema: dayInput,
+      handle: ({ day }) => today.listTodayCandidates(db, day)
     }
   }
 }

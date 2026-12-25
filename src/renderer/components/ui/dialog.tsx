@@ -34,6 +34,33 @@ function DialogContent({
   )
 }
 
+/** Side panel variant: full height on the right. Same focus and Esc behaviour as a dialog. */
+function SheetContent({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Content>): React.JSX.Element {
+  return (
+    <DialogPrimitive.Portal>
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-foreground/40" />
+      <DialogPrimitive.Content
+        data-slot="sheet-content"
+        className={cn(
+          'fixed top-0 right-0 z-50 flex h-full w-full max-w-md flex-col gap-6 overflow-y-auto border-l border-border bg-background p-6',
+          className
+        )}
+        {...props}
+      >
+        {children}
+        <DialogPrimitive.Close className="absolute top-3 right-3 inline-flex size-8 items-center justify-center rounded-[var(--radius)] hover:bg-surface">
+          <XIcon className="size-4" aria-hidden />
+          <span className="sr-only">Cerrar</span>
+        </DialogPrimitive.Close>
+      </DialogPrimitive.Content>
+    </DialogPrimitive.Portal>
+  )
+}
+
 function DialogTitle({
   className,
   ...props
@@ -58,6 +85,7 @@ function DialogFooter({ className, ...props }: React.ComponentProps<'div'>): Rea
 }
 
 export {
+  SheetContent,
   Dialog,
   DialogClose,
   DialogContent,

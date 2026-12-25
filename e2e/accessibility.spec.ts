@@ -3,6 +3,7 @@ import {
   expectNoAxeViolations,
   goToProjects,
   launchApp,
+  reloadApp,
   LONG_NAME,
   saveGrayscaleScreenshot,
   saveScreenshot,
@@ -40,7 +41,7 @@ test('one project, its detail, menu and delete dialog', async () => {
     'Textos'
   ])
   await seedProject(page, { type: 'propio', name: 'Casa' })
-  await page.reload()
+  await reloadApp(page)
   await goToProjects(page)
 
   await expect(page.getByText('Sin próxima acción')).toBeVisible()
@@ -79,7 +80,7 @@ test('50 projects and an 80-character name', async () => {
   const longId = await seedProject(page, { type: 'trabajo', name: LONG_NAME }, [
     'Una tarea con un título también bastante largo para ver cómo se acomoda en la fila'
   ])
-  await page.reload()
+  await reloadApp(page)
   await goToProjects(page)
 
   await expect(page.locator('tbody tr')).toHaveCount(51)

@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import {
   goToProjects,
   launchApp,
+  reloadApp,
   LONG_NAME,
   saveScreenshot,
   seedProject,
@@ -45,7 +46,7 @@ test('200 % zoom in a 1280 window: menu on top, nothing cut', async () => {
     'Textos'
   ])
   await seedProject(running.page, { type: 'propio', name: 'Casa' })
-  await running.page.reload()
+  await reloadApp(running.page)
   await setZoom(running, 2)
   const { page } = running
 

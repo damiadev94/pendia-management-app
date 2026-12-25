@@ -12,7 +12,9 @@ import type {
   ProjectDetail,
   ProjectRecord,
   ProjectSummary,
-  TaskRecord
+  TaskRecord,
+  TodayTask,
+  TodayView
 } from './types'
 
 // Single source of truth for renderer ↔ main. The preload builds one function per
@@ -58,6 +60,11 @@ export interface IpcContract {
     input: { projectId: number | null; orderedTaskIds: number[] }
     output: TaskRecord[]
   }
+  'tasks:plan': { input: TaskRef & { day: string | null }; output: TaskRecord }
+  'tasks:setTop': { input: TaskRef & { day: string }; output: TaskRecord }
+  'tasks:clearTop': { input: TaskRef; output: TaskRecord }
+  'today:get': { input: { day: string }; output: TodayView }
+  'today:candidates': { input: { day: string }; output: TodayTask[] }
 }
 
 export type IpcChannel = keyof IpcContract
@@ -80,7 +87,12 @@ export const IPC_CHANNEL_LIST = [
   'tasks:reopen',
   'tasks:delete',
   'tasks:move',
-  'tasks:reorder'
+  'tasks:reorder',
+  'tasks:plan',
+  'tasks:setTop',
+  'tasks:clearTop',
+  'today:get',
+  'today:candidates'
 ] as const satisfies readonly IpcChannel[]
 
 // Compile-time check: the list and the contract name exactly the same channels.

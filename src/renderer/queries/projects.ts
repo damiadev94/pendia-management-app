@@ -10,8 +10,8 @@ import type { IpcChannel, IpcInput, IpcOutput } from '@shared/ipc'
 import type { ProjectCounts, ProjectDetail, ProjectSummary } from '@shared/types'
 import { callApi } from '../lib/api'
 
-// Every write invalidates all project data: the database is local, refetching is instant,
-// and it keeps the next action (R3) and the counts always computed by main.
+// Every write invalidates all data (projects, Hoy): the database is local, refetching is
+// instant, and it keeps derived values (next action R3, counts, day load R7) computed by main.
 const PROJECTS_KEY = ['projects'] as const
 
 export const projectKeys = {
@@ -43,7 +43,7 @@ interface WriteOptions {
   inlineError?: boolean
 }
 
-/** A mutation over one channel that refreshes project data when it settles. */
+/** A mutation over one channel that refreshes all data when it settles. */
 export function useWrite<C extends IpcChannel>(
   channel: C,
   options: WriteOptions = {}
@@ -54,7 +54,7 @@ export function useWrite<C extends IpcChannel>(
     meta: { inlineError: options.inlineError ?? false },
     // Not awaited: the caller's own callbacks must not wait for (or be dropped by) the refetch.
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: PROJECTS_KEY })
+      void queryClient.invalidateQueries()
     }
   })
 }

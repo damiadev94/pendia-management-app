@@ -6,7 +6,7 @@ import { cn } from '@renderer/lib/utils'
 // Based on shadcn/ui, adapted to DESIGN.md: 44 px controls, tokens only, no shadows.
 // Focus ring comes from the global :focus-visible rule.
 const buttonVariants = cva(
-  'inline-flex shrink-0 cursor-default items-center justify-center gap-2 rounded-[var(--radius)] font-medium whitespace-nowrap select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex shrink-0 cursor-default items-center justify-center gap-2 rounded-[var(--radius)] font-medium whitespace-nowrap select-none disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { daysBetween, describeDueDate, formatShortDay, parseLocalDay, toLocalDay } from './dates'
+import {
+  addDays,
+  daysBetween,
+  describeDueDate,
+  formatShortDay,
+  parseLocalDay,
+  toLocalDay
+} from './dates'
 
 // vitest.config.ts pins TZ to America/Argentina/Buenos_Aires (UTC-3).
 describe('toLocalDay', () => {
@@ -57,5 +64,12 @@ describe('describeDueDate', () => {
       text: 'Vie 15 ene',
       overdue: false
     })
+  })
+})
+
+describe('addDays', () => {
+  it('crosses months and years', () => {
+    expect(addDays('2026-12-30', 3)).toBe('2027-01-02')
+    expect(addDays('2026-03-01', -1)).toBe('2026-02-28')
   })
 })

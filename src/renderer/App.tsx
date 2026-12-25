@@ -30,7 +30,7 @@ export function App(): React.JSX.Element {
       <AppNav current={currentSection} onNavigate={(screen) => setRoute({ screen })} />
       <main className="min-w-0 flex-1 overflow-y-auto p-6 nav:p-10">
         <Notices />
-        {route.screen === 'hoy' && <HoyScreen />}
+        {route.screen === 'hoy' && <HoyScreen onNavigate={setRoute} />}
         {route.screen === 'proyectos' && (
           <ProyectosScreen focusProjectId={route.focusProjectId} onNavigate={setRoute} />
         )}

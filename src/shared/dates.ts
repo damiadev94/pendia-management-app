@@ -71,3 +71,10 @@ export function describeDueDate(dueDate: string, today: string): DueDateLabel {
   if (daysLeft === 0) return { text: 'Vence hoy', overdue: false }
   return { text: formatShortDay(dueDate), overdue: false }
 }
+
+/** The day `days` after `day` (negative goes back). */
+export function addDays(day: string, days: number): string {
+  const date = parseLocalDay(day)
+  date.setDate(date.getDate() + days)
+  return toLocalDay(date)
+}

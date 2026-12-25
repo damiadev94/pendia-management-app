@@ -65,10 +65,11 @@ export function ProyectosScreen({
         >
           Proyectos
         </h1>
-        {!isFirstUse && newProjectButton}
+        {counts !== undefined && !isFirstUse && newProjectButton}
       </div>
 
-      {isFirstUse ? (
+      {/* Wait for the counts: drawing the wrong layout first would move focus away. */}
+      {counts === undefined ? null : isFirstUse ? (
         <EmptyState
           message="Empezá por un proyecto que tengas entre manos."
           action={newProjectButton}

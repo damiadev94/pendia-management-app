@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test'
-import { goToProjects, launchApp, seedProject, type RunningApp } from './app'
+import { goToProjects, launchApp, reloadApp, seedProject, type RunningApp } from './app'
 
 let running: RunningApp
 
@@ -20,7 +20,7 @@ test.afterEach(async () => {
 test('drag a task by its handle and the order is saved', async () => {
   const { page } = running
   const projectId = await seedProject(page, { type: 'trabajo', name: 'Landing' }, ['A', 'B', 'C'])
-  await page.reload()
+  await reloadApp(page)
   await goToProjects(page)
   await page.locator(`[data-project-link="${projectId}"]`).click()
 
@@ -40,7 +40,7 @@ test('drag a task by its handle and the order is saved', async () => {
   await expect.poll(() => valuesOf(titles)).toEqual(['C', 'A', 'B'])
 
   // Saved in the database, not only on screen.
-  await page.reload()
+  await reloadApp(page)
   await goToProjects(page)
   await page.locator(`[data-project-link="${projectId}"]`).click()
   await expect.poll(() => valuesOf(titles)).toEqual(['C', 'A', 'B'])

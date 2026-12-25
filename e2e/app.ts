@@ -26,7 +26,7 @@ export async function launchApp(): Promise<RunningApp> {
   currentApp = app
   const page = await app.firstWindow()
   await page.waitForLoadState('domcontentloaded')
-  await expect(page.getByRole('heading', { level: 1, name: 'Hoy' })).toBeVisible()
+  await waitUntilReady(page)
   return {
     app,
     page,
@@ -58,9 +58,31 @@ export async function seedProject(
   )
 }
 
+export async function seedTask(page: Page, input: CreateTaskInput): Promise<number> {
+  return page.evaluate(async (input) => {
+    const result = await window.api['tasks:create'](input)
+    if (!result.ok) throw new Error(result.error.message)
+    return result.data.id
+  }, input)
+}
+
+/**
+ * The app is ready for keys once Hoy has mounted and taken focus. Pressing earlier can lose
+ * the key: the shortcut listener is attached when React mounts.
+ */
+async function waitUntilReady(page: Page): Promise<void> {
+  await expect(page.getByRole('heading', { level: 1, name: 'Hoy' })).toBeFocused()
+}
+
+/** Reloads the window so seeded data shows, and waits until it accepts keys again. */
+export async function reloadApp(page: Page): Promise<void> {
+  await page.reload()
+  await waitUntilReady(page)
+}
+
 export async function goToProjects(page: Page): Promise<void> {
   await page.keyboard.press('Control+2')
-  await expect(page.getByRole('heading', { level: 1, name: 'Proyectos' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Proyectos' })).toBeFocused()
 }
 
 /** WCAG 2.2 A and AA, as DESIGN.md §10 asks. */
