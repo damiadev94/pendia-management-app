@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { App } from './App'
 import { showErrorNotice } from './lib/error-notices'
+import { offerUndo, onUndone } from './lib/undo'
 
 // Local database: no retries or refetch-on-focus; errors surface at once as fixed notices.
 const queryClient = new QueryClient({
@@ -25,6 +26,11 @@ const queryClient = new QueryClient({
 
 // The capture window (or any other) changed data: refetch everything, it is local.
 window.events.onDataChanged(() => {
+  void queryClient.invalidateQueries()
+})
+
+window.events.onUndoOffered(offerUndo)
+onUndone(() => {
   void queryClient.invalidateQueries()
 })
 

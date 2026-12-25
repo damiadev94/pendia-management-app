@@ -10,6 +10,7 @@ export type DomainErrorCode =
   | 'INBOX_ALREADY_SORTED'
   | 'SHORTCUT_INVALID'
   | 'SHORTCUT_TAKEN'
+  | 'NOTHING_TO_UNDO'
 
 export type AppErrorCode = DomainErrorCode | 'INVALID_INPUT' | 'UNEXPECTED'
 

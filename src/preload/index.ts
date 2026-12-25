@@ -10,7 +10,7 @@ const api = Object.fromEntries(
   ])
 ) as AppApi
 
-// Events carry no data: the listener never sees the IPC event object.
+// The listener never sees the IPC event object.
 function subscribe(channel: string, listener: () => void): () => void {
   const handler = (): void => listener()
   ipcRenderer.on(channel, handler)
@@ -19,9 +19,21 @@ function subscribe(channel: string, listener: () => void): () => void {
   }
 }
 
+// The one event with data: a message string, checked before it reaches the page.
+function subscribeToUndo(listener: (message: string) => void): () => void {
+  const handler = (_event: unknown, message: unknown): void => {
+    if (typeof message === 'string') listener(message)
+  }
+  ipcRenderer.on(EVENT_CHANNELS.undoOffered, handler)
+  return () => {
+    ipcRenderer.removeListener(EVENT_CHANNELS.undoOffered, handler)
+  }
+}
+
 const events: AppEvents = {
   onDataChanged: (listener) => subscribe(EVENT_CHANNELS.dataChanged, listener),
-  onCaptureShown: (listener) => subscribe(EVENT_CHANNELS.captureShown, listener)
+  onCaptureShown: (listener) => subscribe(EVENT_CHANNELS.captureShown, listener),
+  onUndoOffered: subscribeToUndo
 }
 
 contextBridge.exposeInMainWorld('api', Object.freeze(api))

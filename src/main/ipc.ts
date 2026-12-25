@@ -4,6 +4,7 @@ import type { AppErrorPayload, IpcResult } from '@shared/errors'
 import type { ShortcutStatus } from '@shared/types'
 import {
   EVENT_CHANNELS,
+  IPC_CHANNEL_LIST,
   type AppInfo,
   type IpcChannel,
   type IpcInput,
@@ -26,8 +27,20 @@ import type { AppDatabase } from './db/client'
 import { DomainError } from './services/errors'
 import * as inbox from './services/inbox'
 import * as projects from './services/projects'
+import { search } from './services/search'
 import * as tasks from './services/tasks'
 import * as today from './services/today'
+import {
+  nothingToUndo,
+  restoreSnapshot,
+  scopeOfProject,
+  scopeOfTask,
+  takeSnapshot,
+  type Snapshot,
+  type UndoScope
+} from './services/undo'
+import { formatShortDay } from '@shared/dates'
+import { plural } from '@shared/format'
 
 // Every channel: validate the input with Zod, call one service, wrap the result.
 // Errors travel as data ({ ok: false }) because Electron drops custom error fields.
@@ -70,10 +83,23 @@ const READ_ONLY = new Set<IpcChannel>([
   'inbox:list',
   'shortcut:get',
   'capture:hide',
-  'capture:resize'
+  'capture:resize',
+  'search'
 ])
 
-export function buildChannels({ db, getAppInfo, capture }: IpcDependencies): Channels {
+interface ChannelContext {
+  /** Restores the last snapshot; provided by createIpcRunner. */
+  undoLast: () => { message: string }
+}
+
+export function buildChannels(
+  { db, getAppInfo, capture }: IpcDependencies,
+  { undoLast }: ChannelContext = {
+    undoLast: () => {
+      throw nothingToUndo()
+    }
+  }
+): Channels {
   return {
     'app:info': { schema: noInput, handle: () => getAppInfo() },
     'projects:list': {
@@ -181,8 +207,122 @@ export function buildChannels({ db, getAppInfo, capture }: IpcDependencies): Cha
         capture.resize(height)
         return null
       }
-    }
+    },
+    search: {
+      schema: z.object({ query: z.string().max(200) }),
+      handle: ({ query }) => search(db, query)
+    },
+    'undo:last': { schema: noInput, handle: () => undoLast() }
   }
+}
+
+// Which actions can be undone (DESIGN.md §3.3), what they can touch, and what the notice says.
+type Undoable<C extends IpcChannel> = {
+  scope: (db: AppDatabase, input: IpcInput<C>) => UndoScope
+  message: (input: IpcInput<C>, output: IpcOutput<C>) => string
+}
+type UndoableChannels = { [C in IpcChannel]?: Undoable<C> }
+
+const byTask = (db: AppDatabase, { taskId }: { taskId: number }): UndoScope =>
+  scopeOfTask(db, taskId)
+const byProject = (_db: AppDatabase, { projectId }: { projectId: number }): UndoScope =>
+  scopeOfProject(projectId)
+
+const STATUS_MESSAGE = {
+  activo: 'Proyecto activo de nuevo',
+  pausado: 'Proyecto pausado',
+  terminado: 'Proyecto terminado'
+} as const
+
+export const UNDOABLE: UndoableChannels = {
+  'tasks:complete': { scope: byTask, message: () => 'Tarea completada' },
+  'tasks:reopen': { scope: byTask, message: () => 'Tarea reabierta' },
+  'tasks:delete': { scope: byTask, message: () => 'Tarea borrada' },
+  'tasks:move': { scope: byTask, message: () => 'Tarea movida' },
+  'tasks:reorder': {
+    scope: (_db, { projectId }) => ({ projectIds: [], taskGroups: [projectId], inboxIds: [] }),
+    message: () => 'Orden cambiado'
+  },
+  'tasks:plan': {
+    scope: byTask,
+    message: ({ day }) =>
+      day === null ? 'Tarea sacada del día' : `Tarea planificada para el ${formatShortDay(day)}`
+  },
+  'tasks:setTop': { scope: byTask, message: () => 'Tarea priorizada' },
+  'tasks:clearTop': { scope: byTask, message: () => 'Tarea quitada de las tres' },
+  'projects:setStatus': { scope: byProject, message: ({ status }) => STATUS_MESSAGE[status] },
+  'projects:delete': {
+    scope: byProject,
+    message: (_input, { deletedTaskCount }) =>
+      deletedTaskCount === 0
+        ? 'Proyecto borrado'
+        : `Proyecto borrado con ${plural(deletedTaskCount, 'tarea', 'tareas')}`
+  },
+  'inbox:toTask': {
+    scope: (_db, { inboxId, task }) => ({
+      projectIds: [],
+      taskGroups: [task.projectId],
+      inboxIds: [inboxId]
+    }),
+    message: () => 'Tarea creada desde la bandeja'
+  },
+  'inbox:delete': {
+    scope: (_db, { inboxId }) => ({ projectIds: [], taskGroups: [], inboxIds: [inboxId] }),
+    message: () => 'Anotación borrada'
+  }
+}
+
+export interface IpcRunResult {
+  result: IpcResult<unknown>
+  /** True when the call changed data (the other windows must refresh). */
+  wrote: boolean
+  /** Set when the action can be undone: the notice text. */
+  undoMessage: string | null
+}
+
+/**
+ * Runs channels and keeps the single undo entry: an undoable action replaces it, any
+ * other write discards it, so undo never overwrites a later change.
+ */
+export function createIpcRunner(dependencies: IpcDependencies): {
+  run: (name: IpcChannel, rawInput: unknown) => IpcRunResult
+} {
+  let last: { snapshot: Snapshot; message: string } | null = null
+  const channels = buildChannels(dependencies, {
+    undoLast: () => {
+      if (!last) throw nothingToUndo()
+      const { snapshot, message } = last
+      last = null
+      restoreSnapshot(dependencies.db, snapshot)
+      return { message: `Deshecho: ${message.charAt(0).toLowerCase()}${message.slice(1)}` }
+    }
+  })
+
+  function run<C extends IpcChannel>(name: C, rawInput: unknown): IpcRunResult {
+    const channel = channels[name] as Channel<C>
+    const undoable = UNDOABLE[name] as Undoable<C> | undefined
+    const parsed = channel.schema.safeParse(rawInput)
+    // Snapshot only valid input; invalid input is rejected by runChannel below.
+    const snapshot =
+      undoable && parsed.success
+        ? takeSnapshot(dependencies.db, undoable.scope(dependencies.db, parsed.data))
+        : null
+
+    const result = runChannel(channel, name, rawInput)
+    const wrote = result.ok && !READ_ONLY.has(name)
+    let undoMessage: string | null = null
+    if (wrote && name !== 'undo:last') {
+      if (undoable && snapshot && parsed.success && result.ok) {
+        undoMessage = undoable.message(parsed.data, result.data)
+        last = { snapshot, message: undoMessage }
+      } else {
+        last = null
+      }
+    }
+    return { result, wrote, undoMessage }
+  }
+
+  return { run }
 }
 
 /** Runs one channel. Exported for tests; registerIpc wires it to ipcMain. */
@@ -204,11 +344,12 @@ export function runChannel<C extends IpcChannel>(
 }
 
 export function registerIpc(dependencies: IpcDependencies): void {
-  const channels = buildChannels(dependencies)
-  for (const name of Object.keys(channels) as IpcChannel[]) {
+  const runner = createIpcRunner(dependencies)
+  for (const name of IPC_CHANNEL_LIST) {
     ipcMain.handle(name, (event, rawInput: unknown) => {
-      const result = runChannel(channels[name] as Channel<typeof name>, name, rawInput)
-      if (result.ok && !READ_ONLY.has(name)) notifyOtherWindows(event.sender)
+      const { result, wrote, undoMessage } = runner.run(name, rawInput)
+      if (wrote) notifyOtherWindows(event.sender)
+      if (undoMessage) event.sender.send(EVENT_CHANNELS.undoOffered, undoMessage)
       return result
     })
   }

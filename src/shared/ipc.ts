@@ -9,6 +9,7 @@ import type {
   UpdateTaskInput
 } from './schemas'
 import type {
+  SearchResults,
   InboxRecord,
   ShortcutStatus,
   ProjectCounts,
@@ -78,6 +79,9 @@ export interface IpcContract {
   'shortcut:set': { input: { accelerator: string }; output: ShortcutStatus }
   'capture:hide': { input: Record<string, never>; output: null }
   'capture:resize': { input: { height: number }; output: null }
+  search: { input: { query: string }; output: SearchResults }
+  /** Undoes the last undoable action, if nothing else changed since. */
+  'undo:last': { input: Record<string, never>; output: { message: string } }
 }
 
 export type IpcChannel = keyof IpcContract
@@ -113,7 +117,9 @@ export const IPC_CHANNEL_LIST = [
   'shortcut:get',
   'shortcut:set',
   'capture:hide',
-  'capture:resize'
+  'capture:resize',
+  'search',
+  'undo:last'
 ] as const satisfies readonly IpcChannel[]
 
 // Compile-time check: the list and the contract name exactly the same channels.
@@ -131,11 +137,14 @@ export const EVENT_CHANNELS = {
   /** Another window changed data: refetch. */
   dataChanged: 'data:changed',
   /** The capture window was just shown: focus the field. */
-  captureShown: 'capture:shown'
+  captureShown: 'capture:shown',
+  /** The action just done can be undone; carries the message for the notice. */
+  undoOffered: 'undo:offered'
 } as const
 
 /** What window.events exposes. Each function returns its own unsubscribe. */
 export interface AppEvents {
   onDataChanged: (listener: () => void) => () => void
   onCaptureShown: (listener: () => void) => () => void
+  onUndoOffered: (listener: (message: string) => void) => () => void
 }

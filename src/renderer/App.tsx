@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { AppNav, type Screen } from './components/AppNav'
 import { Notices } from './components/Notices'
+import { SearchDialog } from './components/SearchDialog'
+import { UndoNotice } from './components/UndoNotice'
+import { isEditableTarget, requestUndo } from './lib/undo'
 import type { Route } from './navigation'
 import { HoyScreen } from './screens/HoyScreen'
 import { ProjectScreen } from './screens/ProjectScreen'
@@ -10,10 +13,23 @@ const SCREEN_SHORTCUTS: Record<string, Screen> = { '1': 'hoy', '2': 'proyectos' 
 
 export function App(): React.JSX.Element {
   const [route, setRoute] = useState<Route>({ screen: 'hoy' })
+  const [searchOpen, setSearchOpen] = useState(false)
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent): void {
       if (!event.ctrlKey || event.altKey || event.shiftKey || event.metaKey) return
+      if (event.code === 'KeyK') {
+        event.preventDefault()
+        setSearchOpen(true)
+        return
+      }
+      // Inside a field, Ctrl+Z undoes typing, as everywhere else.
+      if (event.code === 'KeyZ') {
+        if (isEditableTarget(event.target)) return
+        event.preventDefault()
+        requestUndo()
+        return
+      }
       const target = SCREEN_SHORTCUTS[event.key]
       if (!target) return
       event.preventDefault()
@@ -39,10 +55,13 @@ export function App(): React.JSX.Element {
             key={route.projectId}
             projectId={route.projectId}
             focusAddTask={route.focusAddTask ?? false}
+            focusTaskId={route.focusTaskId}
             onNavigate={setRoute}
           />
         )}
       </main>
+      <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} onNavigate={setRoute} />
+      <UndoNotice />
     </div>
   )
 }

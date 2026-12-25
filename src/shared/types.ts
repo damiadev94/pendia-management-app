@@ -113,3 +113,8 @@ export interface ShortcutStatus {
   /** False when another program holds it: capture from other programs does not work. */
   registered: boolean
 }
+
+export interface SearchResults {
+  projects: { id: number; name: string; type: ProjectType; status: ProjectStatus }[]
+  tasks: { id: number; title: string; done: boolean; project: TaskProject | null }[]
+}

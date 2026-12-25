@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { AddTaskField } from '@renderer/components/project/AddTaskField'
 import { DoneTasks } from '@renderer/components/project/DoneTasks'
 import { ProjectHeader } from '@renderer/components/project/ProjectHeader'
@@ -11,17 +11,37 @@ interface ProjectScreenProps {
   projectId: number
   /** Open with the cursor in "Agregar tarea" (new project, "Agregar" in the list). */
   focusAddTask: boolean
+  /** Open with the focus on this task (from the search). */
+  focusTaskId?: number
   onNavigate: Navigate
 }
 
 export function ProjectScreen({
   projectId,
   focusAddTask,
+  focusTaskId,
   onNavigate
 }: ProjectScreenProps): React.JSX.Element | null {
   const { data, isError } = useProjectDetail(projectId)
   const addTaskRef = useRef<HTMLInputElement>(null)
   const goBack = (): void => onNavigate({ screen: 'proyectos', focusProjectId: projectId })
+  const loaded = data !== undefined
+  const focusedTask = useRef(false)
+
+  useEffect(() => {
+    if (!loaded || focusTaskId === undefined || focusedTask.current) return
+    focusedTask.current = true
+    const title = document.querySelector<HTMLElement>(
+      `[data-task-id="${focusTaskId}"] [data-focus-slot="title"]`
+    )
+    // A done task sits folded at the end: then the project title keeps the focus.
+    if (title) {
+      title.focus()
+      title.scrollIntoView({ block: 'center' })
+    } else {
+      document.querySelector<HTMLElement>('h1')?.focus()
+    }
+  }, [loaded, focusTaskId])
 
   if (isError) {
     // The global notice explains what happened; offer the way out.
@@ -44,7 +64,7 @@ export function ProjectScreen({
     <div className="@container">
       <ProjectHeader
         project={project}
-        focusTitle={!focusAddTask && !hasNoTasks}
+        focusTitle={!focusAddTask && !hasNoTasks && focusTaskId === undefined}
         onBack={goBack}
         onDeleted={() => onNavigate({ screen: 'proyectos' })}
       />
