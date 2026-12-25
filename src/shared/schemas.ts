@@ -1,0 +1,77 @@
+import { z } from 'zod'
+import { PROJECT_STATUS, PROJECT_TYPES } from './domain'
+import { parseLocalDay } from './dates'
+
+// Input schemas: ipc.ts parses with these before calling a service (CLAUDE.md "Zod en los límites").
+// Messages are user-facing, in Spanish.
+
+function isRealDay(value: string): boolean {
+  try {
+    parseLocalDay(value)
+    return true
+  } catch {
+    // parseLocalDay throws only for malformed or impossible dates, which is exactly "not a day".
+    return false
+  }
+}
+
+export const idSchema = z.number().int().positive()
+
+export const daySchema = z.string().refine(isRealDay, 'Fecha inválida')
+
+const minutesSchema = z
+  .number()
+  .int('Escribí minutos enteros')
+  .positive('La duración tiene que ser mayor a cero')
+  .max(1440, 'Una tarea no puede durar más de un día')
+
+const projectNameSchema = z.string().trim().min(1, 'Escribí un nombre').max(200, 'Nombre muy largo')
+const purposeSchema = z.string().trim().max(500, 'Texto muy largo')
+const taskTitleSchema = z.string().trim().min(1, 'Escribí la tarea').max(500, 'Texto muy largo')
+
+export const projectTypeSchema = z.enum(PROJECT_TYPES)
+export const projectStatusSchema = z.enum(PROJECT_STATUS)
+
+/** "Nuevo proyecto" asks only for name and type; study projects also need "Para qué". */
+export const createProjectSchema = z
+  .object({
+    type: projectTypeSchema,
+    name: projectNameSchema,
+    purpose: purposeSchema.optional()
+  })
+  .refine((input) => input.type !== 'estudio' || (input.purpose ?? '').length > 0, {
+    path: ['purpose'],
+    message: 'En estudio, escribí para qué'
+  })
+export type CreateProjectInput = z.output<typeof createProjectSchema>
+
+export const updateProjectSchema = z
+  .object({
+    name: projectNameSchema,
+    notes: z.string().max(20000, 'Notas muy largas'),
+    dueDate: daySchema.nullable(),
+    purpose: purposeSchema.nullable()
+  })
+  .partial()
+export type UpdateProjectInput = z.output<typeof updateProjectSchema>
+
+export const createTaskSchema = z.object({
+  projectId: idSchema.nullable(),
+  title: taskTitleSchema,
+  estimatedMinutes: minutesSchema.nullable().optional(),
+  dueDate: daySchema.nullable().optional(),
+  plannedFor: daySchema.nullable().optional()
+})
+export type CreateTaskInput = z.output<typeof createTaskSchema>
+
+export const updateTaskSchema = z
+  .object({
+    title: taskTitleSchema,
+    estimatedMinutes: minutesSchema.nullable(),
+    dueDate: daySchema.nullable()
+  })
+  .partial()
+export type UpdateTaskInput = z.output<typeof updateTaskSchema>
+
+export const moveDirectionSchema = z.enum(['up', 'down'])
+export type MoveDirection = z.output<typeof moveDirectionSchema>

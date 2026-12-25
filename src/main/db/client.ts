@@ -8,6 +8,9 @@ import { createPreMigrationBackup } from '../backup'
 import * as schema from './schema'
 
 export type AppDatabase = BetterSQLite3Database<typeof schema>
+export type AppTransaction = Parameters<Parameters<AppDatabase['transaction']>[0]>[0]
+/** Anything that can run queries: the database itself or an open transaction. */
+export type DatabaseExecutor = AppDatabase | AppTransaction
 
 export interface OpenDatabaseOptions {
   filePath: string

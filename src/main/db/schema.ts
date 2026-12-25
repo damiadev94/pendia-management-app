@@ -6,6 +6,7 @@
 //   - Duraciones: minutos enteros.
 import { sql } from 'drizzle-orm'
 import { check, index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { PROJECT_STATUS, PROJECT_TYPES } from '../../shared/domain'
 
 // Drizzle column builder types are long generics; inferring them keeps the column types exact.
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
@@ -16,8 +17,7 @@ const creado = () =>
     .$defaultFn(() => new Date())
 /* eslint-enable @typescript-eslint/explicit-function-return-type */
 
-export const PROJECT_TYPES = ['trabajo', 'propio', 'estudio'] as const
-export const PROJECT_STATUS = ['activo', 'pausado', 'terminado'] as const
+export { PROJECT_STATUS, PROJECT_TYPES }
 
 export const projects = sqliteTable(
   'projects',
