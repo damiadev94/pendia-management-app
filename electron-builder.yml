@@ -10,7 +10,12 @@ files:
   - '!{drizzle.config.ts,vitest.config.mts}'
   - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,CHANGELOG.md,README.md,CLAUDE.md,DESIGN.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
-  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json,tsconfig.e2e.json,*.tsbuildinfo}'
+  - '!{e2e/*,e2e-packaged/*,test-results/*,playwright-report/*,playwright.config.ts,playwright.packaged.config.ts,components.json,.gitattributes}'
+  # better-sqlite3 ships its C sources and binaries for every platform: only win32-x64 is used.
+  - '!node_modules/better-sqlite3/{deps,src,binding.gyp}/**'
+  - '!node_modules/better-sqlite3/prebuilds/{darwin,linux,linuxmusl}-*.node'
+  - '!node_modules/better-sqlite3/prebuilds/win32-arm64.node'
 # Read by src/main/paths.ts from process.resourcesPath.
 extraResources:
   - from: src/main/db/migrations
@@ -25,3 +30,11 @@ win:
 portable:
   artifactName: ${productName}-${version}-portable.${ext}
 npmRebuild: false
+# Hardening of the packaged binary. Node inspect arguments stay on: the packaged-app check
+# (npm run test:packaged) drives the app through them; they need local access anyway.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableCookieEncryption: true
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
