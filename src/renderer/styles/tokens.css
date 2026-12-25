@@ -1,0 +1,54 @@
+@import 'tailwindcss';
+
+:root {
+  /* Superficies */
+  --background: #ffffff;
+  --surface: #f3f4f6; /* zona de captura, resumen */
+  --sidebar: #e9ebef;
+
+  /* Texto */
+  --foreground: #15181e;
+  --muted-foreground: #505763;
+  --done: #6a717d; /* solo sobre blanco */
+
+  /* Líneas */
+  --border: #dde0e6; /* separa contenido, decorativa */
+  --input: #7b828e; /* borde de todo control: mínimo 3:1 */
+
+  /* Acción y estado */
+  --primary: #15181e;
+  --primary-foreground: #ffffff;
+  --ring: #2f55d4;
+  --destructive: #b42318;
+  --warning: #a34e07;
+
+  /* Temas */
+  --trabajo: #2f55d4;
+  --propio: #6b4bb8;
+  --estudio: #0e6f67;
+  --plata: #a34e07;
+
+  --radius: 6px;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-sidebar: var(--sidebar);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-done: var(--done);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-warning: var(--warning);
+  --color-trabajo: var(--trabajo);
+  --color-propio: var(--propio);
+  --color-estudio: var(--estudio);
+  --color-plata: var(--plata);
+  --font-sans: 'Geist', system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, monospace;
+}

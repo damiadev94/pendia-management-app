@@ -1,0 +1,12 @@
+node_modules
+dist
+out
+.DS_Store
+.eslintcache
+*.log*
+
+# Local data: never commit the database or its backups
+datos/
+*.db
+*.db-wal
+*.db-shm
