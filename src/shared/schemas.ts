@@ -75,3 +75,22 @@ export type UpdateTaskInput = z.output<typeof updateTaskSchema>
 
 export const moveDirectionSchema = z.enum(['up', 'down'])
 export type MoveDirection = z.output<typeof moveDirectionSchema>
+
+/** Capture accepts anything with text; the original is kept as written (R6). */
+export const captureSchema = z.object({
+  text: z
+    .string()
+    .max(5000, 'Texto muy largo')
+    .refine((text) => text.trim().length > 0, 'Escribí algo')
+})
+
+/** Sorting a note: the task as the person confirmed it. */
+export const inboxToTaskSchema = z.object({
+  inboxId: idSchema,
+  task: createTaskSchema
+})
+export type InboxToTaskInput = z.output<typeof inboxToTaskSchema>
+
+export const shortcutSchema = z.object({
+  accelerator: z.string().min(1).max(100)
+})

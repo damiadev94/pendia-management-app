@@ -23,6 +23,11 @@ const queryClient = new QueryClient({
   }
 })
 
+// The capture window (or any other) changed data: refetch everything, it is local.
+window.events.onDataChanged(() => {
+  void queryClient.invalidateQueries()
+})
+
 const rootElement = document.getElementById('root')
 if (!rootElement) {
   throw new Error('Missing #root element in index.html')

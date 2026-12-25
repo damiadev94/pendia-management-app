@@ -24,7 +24,7 @@ export async function launchApp(): Promise<RunningApp> {
     env: { ...process.env, ORGANIZADOR_DATA_DIR: dataDirectory }
   })
   currentApp = app
-  const page = await app.firstWindow()
+  const page = await findWindow(app, 'index.html')
   await page.waitForLoadState('domcontentloaded')
   await waitUntilReady(page)
   return {
@@ -35,6 +35,15 @@ export async function launchApp(): Promise<RunningApp> {
       rmSync(dataDirectory, { recursive: true, force: true })
     }
   }
+}
+
+/** The window whose page is `file`: the main one (index.html) or the capture one (capture.html). */
+export async function findWindow(app: ElectronApplication, file: string): Promise<Page> {
+  const matches = (page: Page): boolean => page.url().endsWith(`/${file}`)
+  await expect.poll(() => app.windows().some(matches), { timeout: 15_000 }).toBe(true)
+  const page = app.windows().find(matches)
+  if (!page) throw new Error(`No window for ${file}`)
+  return page
 }
 
 /** Seeds through window.api, so data passes the same Zod validation as the UI. */
@@ -110,10 +119,14 @@ export async function saveScreenshot(page: Page, name: string): Promise<void> {
   const app = currentApp
   if (!app) throw new Error('saveScreenshot needs an app started with launchApp')
   await page.waitForTimeout(150)
-  const png = await app.evaluate(async ({ BrowserWindow }) => {
-    const image = await BrowserWindow.getAllWindows()[0]?.webContents.capturePage()
+  // The window showing this page: there are two (main and capture).
+  const png = await app.evaluate(async ({ BrowserWindow }, url) => {
+    const window = BrowserWindow.getAllWindows().find(
+      (candidate) => candidate.webContents.getURL() === url
+    )
+    const image = await window?.webContents.capturePage()
     return image?.toPNG().toString('base64') ?? ''
-  })
+  }, page.url())
   writeFileSync(join(directory, `${name}.png`), Buffer.from(png, 'base64'))
 }
 

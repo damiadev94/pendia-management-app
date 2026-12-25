@@ -158,7 +158,9 @@ test('200 % zoom: Hoy without horizontal scroll', async () => {
   await seedTask(page, { projectId: project, title: 'Llamar a Ana', plannedFor: YESTERDAY })
   await reloadApp(page)
   await app.evaluate(({ BrowserWindow }) => {
-    const window = BrowserWindow.getAllWindows()[0]
+    const window = BrowserWindow.getAllWindows().find(
+      (candidate) => candidate.getTitle() === 'Organizador'
+    )
     window?.setSize(1280, 820)
     window?.webContents.setZoomFactor(2)
   })

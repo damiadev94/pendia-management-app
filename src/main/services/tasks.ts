@@ -7,7 +7,8 @@ import { projects, tasks } from '../db/schema'
 import { DomainError, projectNotFound, taskNotFound } from './errors'
 
 /** New tasks go to the end of their project (or of the loose tasks). */
-export function createTask(db: AppDatabase, input: CreateTaskInput): TaskRecord {
+/** Accepts a transaction too: sorting the inbox creates the task inside its own one. */
+export function createTask(db: DatabaseExecutor, input: CreateTaskInput): TaskRecord {
   return db.transaction((tx) => {
     if (input.projectId !== null) {
       const project = tx

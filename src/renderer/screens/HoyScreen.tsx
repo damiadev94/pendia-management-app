@@ -1,8 +1,10 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { MAX_TOP_TASKS_PER_DAY } from '@shared/domain'
 import { formatShortDay } from '@shared/dates'
 import type { TodayTask } from '@shared/types'
+import { CaptureBox } from '@renderer/components/capture/CaptureBox'
 import { EmptyState } from '@renderer/components/EmptyState'
+import { InboxSheet } from '@renderer/components/inbox/InboxSheet'
 import { ChooseTasksSheet } from '@renderer/components/today/ChooseTasksSheet'
 import { LoadBar } from '@renderer/components/today/LoadBar'
 import { PlanOtherDayDialog } from '@renderer/components/today/PlanOtherDayDialog'
@@ -46,17 +48,28 @@ export function HoyScreen({ onNavigate }: { onNavigate: Navigate }): React.JSX.E
   const clearTop = useWrite('tasks:clearTop')
   const remove = useWrite('tasks:delete')
 
+  const [inboxOpen, setInboxOpen] = useState(false)
+
+  // DESIGN.md order: capture, the day with its planned hours, then the lists.
+  // A real element, not a fragment: React unwraps a lone fragment, which would remount the
+  // title (and drop its focus) when the data arrives.
   const header = (
-    <div className="flex flex-wrap items-end justify-between gap-4">
-      <div>
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 ref={titleRef} tabIndex={-1} className="text-screen-title font-semibold">
           Hoy
         </h1>
-        <p className="mt-2 text-muted-foreground">{formatShortDay(today)}</p>
+        <div className="flex flex-wrap gap-2">
+          <InboxSheet open={inboxOpen} onOpenChange={setInboxOpen} />
+          <ChooseTasksSheet day={today} />
+        </div>
       </div>
-      <ChooseTasksSheet day={today} />
+      <div className="mt-6">
+        <CaptureBox today={today} onOpenInbox={() => setInboxOpen(true)} />
+      </div>
     </div>
   )
+  const dayTitle = <p className="text-section font-semibold">{formatShortDay(today)}</p>
 
   if (!view) return <section aria-label="Hoy">{header}</section>
 
@@ -83,7 +96,10 @@ export function HoyScreen({ onNavigate }: { onNavigate: Navigate }): React.JSX.E
 
       <div className="mt-8 grid items-start gap-10 @3xl:grid-cols-[minmax(0,1fr)_16rem]">
         <div className="grid min-w-0 gap-8">
-          {plannedToday.length > 0 && <LoadBar load={view.load} />}
+          <div className="grid gap-2">
+            {dayTitle}
+            {plannedToday.length > 0 && <LoadBar load={view.load} />}
+          </div>
 
           {plannedToday.length === 0 && view.leftover.length === 0 && (
             <EmptyState

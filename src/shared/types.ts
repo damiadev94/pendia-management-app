@@ -99,3 +99,17 @@ export interface TodayView {
   /** Rule R4: active projects without a next action. */
   missingNextAction: TaskProject[]
 }
+
+/** A note waiting in the inbox: the text exactly as it was written (R6). */
+export interface InboxRecord {
+  id: number
+  rawText: string
+  createdAt: Date
+}
+
+export interface ShortcutStatus {
+  /** Electron accelerator, e.g. "Control+Alt+Space". */
+  accelerator: string
+  /** False when another program holds it: capture from other programs does not work. */
+  registered: boolean
+}

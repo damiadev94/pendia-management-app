@@ -1,8 +1,10 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, dialog, Menu, shell, type WebContents } from 'electron'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
+import { formatShortcut } from '@shared/accelerator'
 import type { StartupNotice } from '@shared/ipc'
 import { toLocalDay } from '@shared/dates'
+import { createCapture, type Capture } from './capture'
 import { createDailyBackup, describeBackupError, findLatestDailyBackupDay } from './backup'
 import { openDatabase, type OpenedDatabase } from './db/client'
 import { registerIpc } from './ipc'
@@ -19,6 +21,8 @@ if (testDataDirectory) app.setPath('userData', testDataDirectory)
 
 let mainWindow: BrowserWindow | null = null
 let database: OpenedDatabase | null = null
+let capture: Capture | null = null
+const PRELOAD_PATH = join(__dirname, '../preload/index.js')
 
 if (!app.requestSingleInstanceLock()) {
   app.quit()
@@ -72,13 +76,17 @@ async function startApp(): Promise<void> {
     notices.push({ kind: 'error', message: describeBackupError(error) })
   }
 
+  const captureWindow = createCapture(database.db, PRELOAD_PATH)
+  capture = captureWindow
+
   registerIpc({
     db: database.db,
+    capture: captureWindow,
     getAppInfo: () => ({
       version: app.getVersion(),
       databasePath: paths.databaseFile,
       lastBackupDay: findLatestDailyBackupDay(paths.backupsDirectory),
-      notices
+      notices: [...notices, ...shortcutNotices(captureWindow)]
     })
   })
 
@@ -90,6 +98,19 @@ async function startApp(): Promise<void> {
   createMainWindow()
 }
 
+// Computed on every read: once a new shortcut works, the notice goes away.
+function shortcutNotices(captureWindow: Capture): StartupNotice[] {
+  const { accelerator, registered } = captureWindow.getShortcut()
+  if (registered) return []
+  return [
+    {
+      kind: 'warning',
+      message: `No pude usar ${formatShortcut(accelerator)} para capturar: otro programa lo está usando. Elegí otro atajo.`,
+      action: 'change-shortcut'
+    }
+  ]
+}
+
 function createMainWindow(): void {
   mainWindow = new BrowserWindow({
     ...WINDOW_SIZE,
@@ -97,7 +118,7 @@ function createMainWindow(): void {
     title: 'Organizador',
     backgroundColor: '#FFFFFF',
     webPreferences: {
-      preload: join(__dirname, '../preload/index.js'),
+      preload: PRELOAD_PATH,
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false
@@ -107,6 +128,8 @@ function createMainWindow(): void {
   mainWindow.on('ready-to-show', () => mainWindow?.show())
   mainWindow.on('closed', () => {
     mainWindow = null
+    // The hidden capture window would otherwise keep the app alive with nothing on screen.
+    app.quit()
   })
 
   const { webContents } = mainWindow
@@ -167,6 +190,8 @@ app.on('window-all-closed', () => {
 })
 
 app.on('will-quit', () => {
+  capture?.destroy()
+  capture = null
   database?.sqlite.close()
   database = null
 })

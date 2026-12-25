@@ -56,3 +56,11 @@
     }
   }
 }
+
+/* The capture window measures its content to size itself: no full-height root there. */
+@layer base {
+  body.capture-window,
+  body.capture-window #root {
+    height: auto;
+  }
+}

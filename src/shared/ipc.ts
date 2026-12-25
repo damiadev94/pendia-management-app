@@ -1,6 +1,7 @@
 import type { ProjectStatus } from './domain'
 import type { IpcResult } from './errors'
 import type {
+  InboxToTaskInput,
   CreateProjectInput,
   CreateTaskInput,
   MoveDirection,
@@ -8,6 +9,8 @@ import type {
   UpdateTaskInput
 } from './schemas'
 import type {
+  InboxRecord,
+  ShortcutStatus,
   ProjectCounts,
   ProjectDetail,
   ProjectRecord,
@@ -23,6 +26,8 @@ import type {
 export interface StartupNotice {
   kind: 'error' | 'warning'
   message: string
+  /** A button next to the notice that fixes it. */
+  action?: 'change-shortcut'
 }
 
 export interface AppInfo {
@@ -65,6 +70,14 @@ export interface IpcContract {
   'tasks:clearTop': { input: TaskRef; output: TaskRecord }
   'today:get': { input: { day: string }; output: TodayView }
   'today:candidates': { input: { day: string }; output: TodayTask[] }
+  'inbox:capture': { input: { text: string }; output: InboxRecord }
+  'inbox:list': { input: Record<string, never>; output: InboxRecord[] }
+  'inbox:toTask': { input: InboxToTaskInput; output: TaskRecord }
+  'inbox:delete': { input: { inboxId: number }; output: null }
+  'shortcut:get': { input: Record<string, never>; output: ShortcutStatus }
+  'shortcut:set': { input: { accelerator: string }; output: ShortcutStatus }
+  'capture:hide': { input: Record<string, never>; output: null }
+  'capture:resize': { input: { height: number }; output: null }
 }
 
 export type IpcChannel = keyof IpcContract
@@ -92,7 +105,15 @@ export const IPC_CHANNEL_LIST = [
   'tasks:setTop',
   'tasks:clearTop',
   'today:get',
-  'today:candidates'
+  'today:candidates',
+  'inbox:capture',
+  'inbox:list',
+  'inbox:toTask',
+  'inbox:delete',
+  'shortcut:get',
+  'shortcut:set',
+  'capture:hide',
+  'capture:resize'
 ] as const satisfies readonly IpcChannel[]
 
 // Compile-time check: the list and the contract name exactly the same channels.
@@ -103,4 +124,18 @@ void everyChannelListed
 /** What window.api exposes: one concrete function per channel. */
 export type AppApi = {
   [C in IpcChannel]: (input: IpcInput<C>) => Promise<IpcResult<IpcOutput<C>>>
+}
+
+/** Messages main sends to the windows. Read-only channels are never broadcast. */
+export const EVENT_CHANNELS = {
+  /** Another window changed data: refetch. */
+  dataChanged: 'data:changed',
+  /** The capture window was just shown: focus the field. */
+  captureShown: 'capture:shown'
+} as const
+
+/** What window.events exposes. Each function returns its own unsubscribe. */
+export interface AppEvents {
+  onDataChanged: (listener: () => void) => () => void
+  onCaptureShown: (listener: () => void) => () => void
 }

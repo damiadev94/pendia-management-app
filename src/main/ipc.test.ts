@@ -10,7 +10,13 @@ beforeEach(async () => {
   opened = await openTestDatabase()
   channels = buildChannels({
     db: opened.db,
-    getAppInfo: () => ({ version: '0', databasePath: '', lastBackupDay: null, notices: [] })
+    getAppInfo: () => ({ version: '0', databasePath: '', lastBackupDay: null, notices: [] }),
+    capture: {
+      getShortcut: () => ({ accelerator: 'Control+Alt+Space', registered: true }),
+      setShortcut: (accelerator) => ({ accelerator, registered: true }),
+      hide: () => undefined,
+      resize: () => undefined
+    }
   })
 })
 

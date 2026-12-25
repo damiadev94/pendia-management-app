@@ -16,7 +16,12 @@ export default defineConfig({
     root: resolve('src/renderer'),
     build: {
       minify: true,
-      rollupOptions: { input: resolve('src/renderer/index.html') }
+      rollupOptions: {
+        input: {
+          index: resolve('src/renderer/index.html'),
+          capture: resolve('src/renderer/capture.html')
+        }
+      }
     },
     resolve: {
       alias: { ...shared, '@renderer': resolve('src/renderer') }

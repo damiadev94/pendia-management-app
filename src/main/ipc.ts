@@ -1,8 +1,18 @@
-import { ipcMain } from 'electron'
+import { BrowserWindow, ipcMain } from 'electron'
 import { z } from 'zod'
 import type { AppErrorPayload, IpcResult } from '@shared/errors'
-import type { AppInfo, IpcChannel, IpcInput, IpcOutput } from '@shared/ipc'
+import type { ShortcutStatus } from '@shared/types'
 import {
+  EVENT_CHANNELS,
+  type AppInfo,
+  type IpcChannel,
+  type IpcInput,
+  type IpcOutput
+} from '@shared/ipc'
+import {
+  captureSchema,
+  inboxToTaskSchema,
+  shortcutSchema,
   createProjectSchema,
   createTaskSchema,
   daySchema,
@@ -14,6 +24,7 @@ import {
 } from '@shared/schemas'
 import type { AppDatabase } from './db/client'
 import { DomainError } from './services/errors'
+import * as inbox from './services/inbox'
 import * as projects from './services/projects'
 import * as tasks from './services/tasks'
 import * as today from './services/today'
@@ -32,12 +43,37 @@ const projectRef = z.object({ projectId: idSchema })
 const taskRef = z.object({ taskId: idSchema })
 const dayInput = z.object({ day: daySchema })
 
+/** The capture window and its global shortcut, owned by capture.ts. */
+export interface CaptureControls {
+  getShortcut: () => ShortcutStatus
+  /** Throws DomainError when the combination is invalid or taken. */
+  setShortcut: (accelerator: string) => ShortcutStatus
+  hide: () => void
+  resize: (height: number) => void
+}
+
 export interface IpcDependencies {
   db: AppDatabase
   getAppInfo: () => AppInfo
+  capture: CaptureControls
 }
 
-export function buildChannels({ db, getAppInfo }: IpcDependencies): Channels {
+// Channels that only read: nothing to tell the other windows.
+const READ_ONLY = new Set<IpcChannel>([
+  'app:info',
+  'projects:list',
+  'projects:counts',
+  'projects:get',
+  'projects:deletionSummary',
+  'today:get',
+  'today:candidates',
+  'inbox:list',
+  'shortcut:get',
+  'capture:hide',
+  'capture:resize'
+])
+
+export function buildChannels({ db, getAppInfo, capture }: IpcDependencies): Channels {
   return {
     'app:info': { schema: noInput, handle: () => getAppInfo() },
     'projects:list': {
@@ -110,6 +146,41 @@ export function buildChannels({ db, getAppInfo }: IpcDependencies): Channels {
     'today:candidates': {
       schema: dayInput,
       handle: ({ day }) => today.listTodayCandidates(db, day)
+    },
+    'inbox:capture': {
+      schema: captureSchema,
+      handle: ({ text }) => inbox.captureNote(db, text, new Date())
+    },
+    'inbox:list': { schema: noInput, handle: () => inbox.listPendingNotes(db) },
+    'inbox:toTask': {
+      schema: inboxToTaskSchema,
+      handle: (input) => inbox.convertNoteToTask(db, input, new Date())
+    },
+    'inbox:delete': {
+      schema: z.object({ inboxId: idSchema }),
+      handle: ({ inboxId }) => {
+        inbox.deleteNote(db, inboxId)
+        return null
+      }
+    },
+    'shortcut:get': { schema: noInput, handle: () => capture.getShortcut() },
+    'shortcut:set': {
+      schema: shortcutSchema,
+      handle: ({ accelerator }) => capture.setShortcut(accelerator)
+    },
+    'capture:hide': {
+      schema: noInput,
+      handle: () => {
+        capture.hide()
+        return null
+      }
+    },
+    'capture:resize': {
+      schema: z.object({ height: z.number().int().min(40).max(2000) }),
+      handle: ({ height }) => {
+        capture.resize(height)
+        return null
+      }
     }
   }
 }
@@ -135,9 +206,20 @@ export function runChannel<C extends IpcChannel>(
 export function registerIpc(dependencies: IpcDependencies): void {
   const channels = buildChannels(dependencies)
   for (const name of Object.keys(channels) as IpcChannel[]) {
-    ipcMain.handle(name, (_event, rawInput: unknown) =>
-      runChannel(channels[name] as Channel<typeof name>, name, rawInput)
-    )
+    ipcMain.handle(name, (event, rawInput: unknown) => {
+      const result = runChannel(channels[name] as Channel<typeof name>, name, rawInput)
+      if (result.ok && !READ_ONLY.has(name)) notifyOtherWindows(event.sender)
+      return result
+    })
+  }
+}
+
+/** The sender refreshes itself (useWrite); the other windows learn here that data changed. */
+function notifyOtherWindows(sender: Electron.WebContents): void {
+  for (const window of BrowserWindow.getAllWindows()) {
+    if (window.webContents !== sender && !window.isDestroyed()) {
+      window.webContents.send(EVENT_CHANNELS.dataChanged)
+    }
   }
 }
 

@@ -2,7 +2,14 @@
 // INVALID_INPUT from Zod in ipc.ts; UNEXPECTED from anything else.
 
 export type DomainErrorCode =
-  'NOT_FOUND' | 'TOP_LIMIT_REACHED' | 'PURPOSE_REQUIRED' | 'TASK_ALREADY_DONE' | 'STALE_ORDER'
+  | 'NOT_FOUND'
+  | 'TOP_LIMIT_REACHED'
+  | 'PURPOSE_REQUIRED'
+  | 'TASK_ALREADY_DONE'
+  | 'STALE_ORDER'
+  | 'INBOX_ALREADY_SORTED'
+  | 'SHORTCUT_INVALID'
+  | 'SHORTCUT_TAKEN'
 
 export type AppErrorCode = DomainErrorCode | 'INVALID_INPUT' | 'UNEXPECTED'
 

@@ -21,7 +21,9 @@ test.afterEach(async () => {
 
 async function setZoom(running: RunningApp, factor: number): Promise<void> {
   await running.app.evaluate(({ BrowserWindow }, zoom) => {
-    const window = BrowserWindow.getAllWindows()[0]
+    const window = BrowserWindow.getAllWindows().find(
+      (candidate) => candidate.getTitle() === 'Organizador'
+    )
     window?.setSize(1280, 820)
     window?.webContents.setZoomFactor(zoom)
   }, factor)
