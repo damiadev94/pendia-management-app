@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { AppNav, type Screen } from './components/AppNav'
-import { StartupNotices } from './components/StartupNotices'
+import { Notices } from './components/Notices'
+import type { Route } from './navigation'
 import { HoyScreen } from './screens/HoyScreen'
+import { ProjectScreen } from './screens/ProjectScreen'
 import { ProyectosScreen } from './screens/ProyectosScreen'
 
 const SCREEN_SHORTCUTS: Record<string, Screen> = { '1': 'hoy', '2': 'proyectos' }
 
 export function App(): React.JSX.Element {
-  const [screen, setScreen] = useState<Screen>('hoy')
+  const [route, setRoute] = useState<Route>({ screen: 'hoy' })
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent): void {
@@ -15,18 +17,31 @@ export function App(): React.JSX.Element {
       const target = SCREEN_SHORTCUTS[event.key]
       if (!target) return
       event.preventDefault()
-      setScreen(target)
+      setRoute({ screen: target })
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
 
+  const currentSection: Screen = route.screen === 'hoy' ? 'hoy' : 'proyectos'
+
   return (
     <div className="flex h-full flex-col nav:flex-row">
-      <AppNav current={screen} onNavigate={setScreen} />
+      <AppNav current={currentSection} onNavigate={(screen) => setRoute({ screen })} />
       <main className="min-w-0 flex-1 overflow-y-auto p-6 nav:p-10">
-        <StartupNotices />
-        {screen === 'hoy' ? <HoyScreen /> : <ProyectosScreen />}
+        <Notices />
+        {route.screen === 'hoy' && <HoyScreen />}
+        {route.screen === 'proyectos' && (
+          <ProyectosScreen focusProjectId={route.focusProjectId} onNavigate={setRoute} />
+        )}
+        {route.screen === 'proyecto' && (
+          <ProjectScreen
+            key={route.projectId}
+            projectId={route.projectId}
+            focusAddTask={route.focusAddTask ?? false}
+            onNavigate={setRoute}
+          />
+        )}
       </main>
     </div>
   )

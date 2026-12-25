@@ -2,11 +2,12 @@ import { and, asc, count, eq, isNull, max, ne, type SQL } from 'drizzle-orm'
 import { MAX_TOP_TASKS_PER_DAY } from '@shared/domain'
 import type { CreateTaskInput, MoveDirection, UpdateTaskInput } from '@shared/schemas'
 import type { AppDatabase, DatabaseExecutor } from '../db/client'
-import { projects, tasks, type Task } from '../db/schema'
+import type { TaskRecord } from '@shared/types'
+import { projects, tasks } from '../db/schema'
 import { DomainError, projectNotFound, taskNotFound } from './errors'
 
 /** New tasks go to the end of their project (or of the loose tasks). */
-export function createTask(db: AppDatabase, input: CreateTaskInput): Task {
+export function createTask(db: AppDatabase, input: CreateTaskInput): TaskRecord {
   return db.transaction((tx) => {
     if (input.projectId !== null) {
       const project = tx
@@ -38,14 +39,14 @@ export function createTask(db: AppDatabase, input: CreateTaskInput): Task {
   })
 }
 
-export function updateTask(db: AppDatabase, taskId: number, changes: UpdateTaskInput): Task {
+export function updateTask(db: AppDatabase, taskId: number, changes: UpdateTaskInput): TaskRecord {
   if (Object.keys(changes).length === 0) return findTask(db, taskId)
   const updated = db.update(tasks).set(changes).where(eq(tasks.id, taskId)).returning().get()
   if (!updated) throw taskNotFound(taskId)
   return updated
 }
 
-export function completeTask(db: AppDatabase, taskId: number, now: Date): Task {
+export function completeTask(db: AppDatabase, taskId: number, now: Date): TaskRecord {
   const updated = db
     .update(tasks)
     .set({ doneAt: now })
@@ -57,7 +58,7 @@ export function completeTask(db: AppDatabase, taskId: number, now: Date): Task {
 }
 
 /** Back to pending, at its previous position. */
-export function reopenTask(db: AppDatabase, taskId: number): Task {
+export function reopenTask(db: AppDatabase, taskId: number): TaskRecord {
   const updated = db
     .update(tasks)
     .set({ doneAt: null })
@@ -77,7 +78,7 @@ export function deleteTask(db: AppDatabase, taskId: number): void {
  * Plans a task for a day, or unplans it with null.
  * Moving it to a different day drops its priority: "Las tres" are chosen day by day.
  */
-export function planTask(db: AppDatabase, taskId: number, day: string | null): Task {
+export function planTask(db: AppDatabase, taskId: number, day: string | null): TaskRecord {
   return db.transaction((tx) => {
     const task = findTask(tx, taskId)
     if (task.plannedFor === day) return task
@@ -94,7 +95,7 @@ export function planTask(db: AppDatabase, taskId: number, day: string | null): T
  * Rule R2: marks the task as one of "Las tres" for that day (planning it for that day).
  * At most three per day, done ones included. Checked inside an immediate transaction.
  */
-export function setTaskTop(db: AppDatabase, taskId: number, day: string): Task {
+export function setTaskTop(db: AppDatabase, taskId: number, day: string): TaskRecord {
   return db.transaction(
     (tx) => {
       findTask(tx, taskId)
@@ -118,7 +119,7 @@ export function setTaskTop(db: AppDatabase, taskId: number, day: string): Task {
 }
 
 /** Removes the priority; the task stays planned for the same day. */
-export function clearTaskTop(db: AppDatabase, taskId: number): Task {
+export function clearTaskTop(db: AppDatabase, taskId: number): TaskRecord {
   const updated = db
     .update(tasks)
     .set({ isTop: false })
@@ -130,7 +131,7 @@ export function clearTaskTop(db: AppDatabase, taskId: number): Task {
 }
 
 /** Alt+↑ / Alt+↓: swaps a pending task with its neighbour. At the edge it does nothing. */
-export function moveTask(db: AppDatabase, taskId: number, direction: MoveDirection): Task[] {
+export function moveTask(db: AppDatabase, taskId: number, direction: MoveDirection): TaskRecord[] {
   return db.transaction((tx) => {
     const task = findTask(tx, taskId)
     if (task.doneAt !== null) {
@@ -157,7 +158,7 @@ export function reorderTasks(
   db: AppDatabase,
   projectId: number | null,
   orderedTaskIds: number[]
-): Task[] {
+): TaskRecord[] {
   return db.transaction((tx) => {
     const current = listPendingIds(tx, projectId)
     const sameSet =
@@ -175,7 +176,7 @@ export function reorderTasks(
   })
 }
 
-function listPending(db: DatabaseExecutor, projectId: number | null): Task[] {
+function listPending(db: DatabaseExecutor, projectId: number | null): TaskRecord[] {
   return db
     .select()
     .from(tasks)
@@ -199,7 +200,7 @@ function sameProject(projectId: number | null): SQL {
   return projectId === null ? isNull(tasks.projectId) : eq(tasks.projectId, projectId)
 }
 
-function findTask(db: DatabaseExecutor, taskId: number): Task {
+function findTask(db: DatabaseExecutor, taskId: number): TaskRecord {
   const task = db.select().from(tasks).where(eq(tasks.id, taskId)).get()
   if (!task) throw taskNotFound(taskId)
   return task

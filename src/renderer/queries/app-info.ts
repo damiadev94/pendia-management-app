@@ -1,6 +1,7 @@
-import { useQuery } from '@tanstack/react-query'
-import type { AppInfo } from '@shared/api'
+import { useQuery, type UseQueryResult } from '@tanstack/react-query'
+import type { AppInfo } from '@shared/ipc'
+import { callApi } from '../lib/api'
 
-export function useAppInfo(): ReturnType<typeof useQuery<AppInfo>> {
-  return useQuery({ queryKey: ['app-info'], queryFn: () => window.api.getAppInfo() })
+export function useAppInfo(): UseQueryResult<AppInfo> {
+  return useQuery({ queryKey: ['app-info'], queryFn: () => callApi('app:info', {}) })
 }

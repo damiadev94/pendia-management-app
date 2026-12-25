@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, dialog, Menu, shell, type WebContents } from 'electron'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
-import type { StartupNotice } from '@shared/api'
+import type { StartupNotice } from '@shared/ipc'
 import { toLocalDay } from '@shared/dates'
 import { createDailyBackup, describeBackupError, findLatestDailyBackupDay } from './backup'
 import { openDatabase, type OpenedDatabase } from './db/client'
@@ -11,6 +11,11 @@ import { detectSyncedFolder, resolveAppPaths } from './paths'
 const WINDOW_SIZE = { width: 1280, height: 820, minWidth: 960, minHeight: 640 }
 // Up to 200 % (DESIGN.md §4).
 const ZOOM_STEPS = [0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2] as const
+
+// E2E tests run the app against a throwaway folder. Must happen before the
+// single-instance lock, which is scoped to the userData folder.
+const testDataDirectory = process.env['ORGANIZADOR_DATA_DIR']
+if (testDataDirectory) app.setPath('userData', testDataDirectory)
 
 let mainWindow: BrowserWindow | null = null
 let database: OpenedDatabase | null = null
@@ -68,6 +73,7 @@ async function startApp(): Promise<void> {
   }
 
   registerIpc({
+    db: database.db,
     getAppInfo: () => ({
       version: app.getVersion(),
       databasePath: paths.databaseFile,

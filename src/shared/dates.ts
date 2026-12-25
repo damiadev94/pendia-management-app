@@ -46,3 +46,28 @@ export function formatShortDay(day: string): string {
   const date = parseLocalDay(day)
   return `${SHORT_WEEKDAYS[date.getDay()]} ${date.getDate()} ${SHORT_MONTHS[date.getMonth()]}`
 }
+
+const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000
+
+/** Whole days from one day to another (negative if `to` is earlier). DST-safe: uses UTC dates. */
+export function daysBetween(from: string, to: string): number {
+  const fromDate = parseLocalDay(from)
+  const toDate = parseLocalDay(to)
+  const fromUtc = Date.UTC(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate())
+  const toUtc = Date.UTC(toDate.getFullYear(), toDate.getMonth(), toDate.getDate())
+  return Math.round((toUtc - fromUtc) / MILLISECONDS_PER_DAY)
+}
+
+export interface DueDateLabel {
+  text: string
+  overdue: boolean
+}
+
+/** "Venció hace 3 días", "Venció ayer", "Vence hoy" or "Vie 15 ene" (DESIGN.md: never color alone). */
+export function describeDueDate(dueDate: string, today: string): DueDateLabel {
+  const daysLeft = daysBetween(today, dueDate)
+  if (daysLeft < -1) return { text: `Venció hace ${-daysLeft} días`, overdue: true }
+  if (daysLeft === -1) return { text: 'Venció ayer', overdue: true }
+  if (daysLeft === 0) return { text: 'Vence hoy', overdue: false }
+  return { text: formatShortDay(dueDate), overdue: false }
+}

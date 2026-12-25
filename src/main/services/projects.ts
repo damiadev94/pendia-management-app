@@ -1,32 +1,16 @@
 import { and, asc, count, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
-import type { ProjectStatus } from '@shared/domain'
+import { PROJECT_STATUS, type ProjectStatus } from '@shared/domain'
+import type {
+  NextAction,
+  ProjectCounts,
+  ProjectDetail,
+  ProjectRecord,
+  ProjectSummary
+} from '@shared/types'
 import type { CreateProjectInput, UpdateProjectInput } from '@shared/schemas'
 import type { AppDatabase, DatabaseExecutor } from '../db/client'
-import { projects, tasks, type Project, type Task } from '../db/schema'
+import { projects, tasks } from '../db/schema'
 import { DomainError, projectNotFound } from './errors'
-
-export interface NextAction {
-  id: number
-  title: string
-}
-
-export interface ProjectSummary extends Project {
-  /** Rule R3: first pending task by position. Computed on every read, never stored. */
-  nextAction: NextAction | null
-  doneTaskCount: number
-  totalTaskCount: number
-  /** Rule R4: active project without pending tasks. Warns, does not block. */
-  missingNextAction: boolean
-}
-
-export interface ProjectDetail {
-  project: Project
-  /** Ordered by position; the first one is the next action. */
-  pendingTasks: Task[]
-  /** Most recently completed first. */
-  doneTasks: Task[]
-  nextActionId: number | null
-}
 
 /** Projects with one status, soonest due date first, then oldest. */
 export function listProjects(db: AppDatabase, status: ProjectStatus): ProjectSummary[] {
@@ -102,7 +86,7 @@ export function getProjectDetail(db: AppDatabase, projectId: number): ProjectDet
   return { project, pendingTasks, doneTasks, nextActionId: pendingTasks[0]?.id ?? null }
 }
 
-export function createProject(db: AppDatabase, input: CreateProjectInput): Project {
+export function createProject(db: AppDatabase, input: CreateProjectInput): ProjectRecord {
   return db
     .insert(projects)
     .values({
@@ -118,7 +102,7 @@ export function updateProject(
   db: AppDatabase,
   projectId: number,
   changes: UpdateProjectInput
-): Project {
+): ProjectRecord {
   return db.transaction((tx) => {
     const project = findProject(tx, projectId)
     const clearsPurpose =
@@ -142,7 +126,7 @@ export function setProjectStatus(
   db: AppDatabase,
   projectId: number,
   status: ProjectStatus
-): Project {
+): ProjectRecord {
   const updated = db
     .update(projects)
     .set({ status })
@@ -176,7 +160,19 @@ export function deleteProject(db: AppDatabase, projectId: number): { deletedTask
   })
 }
 
-function findProject(db: DatabaseExecutor, projectId: number): Project {
+/** How many projects there are in each status; all zero means first use. */
+export function countProjects(db: AppDatabase): ProjectCounts {
+  const rows = db
+    .select({ status: projects.status, total: count() })
+    .from(projects)
+    .groupBy(projects.status)
+    .all()
+  const counts = Object.fromEntries(PROJECT_STATUS.map((status) => [status, 0])) as ProjectCounts
+  for (const row of rows) counts[row.status] = row.total
+  return counts
+}
+
+function findProject(db: DatabaseExecutor, projectId: number): ProjectRecord {
   const project = db.select().from(projects).where(eq(projects.id, projectId)).get()
   if (!project) throw projectNotFound(projectId)
   return project
