@@ -72,6 +72,7 @@ export function ChooseTasksSheet({ day }: { day: string }): React.JSX.Element {
                         />
                       )}
                       {task.project ? task.project.name : 'Sin proyecto'}
+                      {task.stage && ` › ${task.stage.title}`}
                     </span>
                     {task.estimatedMinutes !== null && (
                       <span>{formatDuration(task.estimatedMinutes)}</span>

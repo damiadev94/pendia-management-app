@@ -1,4 +1,13 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import Database from 'better-sqlite3'
@@ -110,5 +119,49 @@ describe('countPendingMigrations', () => {
     const { sqlite } = await open()
     expect(countPendingMigrations(sqlite, migrationsFolder)).toBe(0)
     expect(existsSync(filePath)).toBe(true)
+  })
+})
+
+describe('migration 0001_estadios', () => {
+  // A copy of the migrations folder that stops at 0000, to build a database from before.
+  function migrationsUpToInicial(): string {
+    const folder = join(workDirectory, 'migraciones-0000')
+    mkdirSync(join(folder, 'meta'), { recursive: true })
+    copyFileSync(join(migrationsFolder, '0000_inicial.sql'), join(folder, '0000_inicial.sql'))
+    const journal = JSON.parse(
+      readFileSync(join(migrationsFolder, 'meta', '_journal.json'), 'utf8')
+    ) as { entries: unknown[] }
+    writeFileSync(
+      join(folder, 'meta', '_journal.json'),
+      JSON.stringify({ ...journal, entries: journal.entries.slice(0, 1) })
+    )
+    return folder
+  }
+
+  it('keeps tasks and inbox links of an existing database, as pasos', async () => {
+    const old = await openDatabase({
+      filePath,
+      migrationsFolder: migrationsUpToInicial(),
+      backupsDirectory,
+      now
+    })
+    old.sqlite.exec(`
+      INSERT INTO projects (id, type, name, created_at) VALUES (1, 'trabajo', 'Landing', 0);
+      INSERT INTO tasks (id, project_id, title, position, planned_for, is_top, created_at)
+        VALUES (1, 1, 'Wireframe', 0, '2026-12-25', 1, 0);
+      INSERT INTO inbox (id, raw_text, created_at, processed_at, task_id)
+        VALUES (1, 'wireframe @landing', 0, 0, 1);
+    `)
+    old.sqlite.close()
+
+    const { sqlite, appliedMigrations, preMigrationBackupPath } = await open()
+
+    expect(appliedMigrations).toBe(1)
+    expect(preMigrationBackupPath).not.toBeNull()
+    expect(sqlite.prepare('SELECT id, kind, parent_id, is_top FROM tasks').all()).toEqual([
+      { id: 1, kind: 'paso', parent_id: null, is_top: 1 }
+    ])
+    expect(sqlite.prepare('SELECT task_id FROM inbox').get()).toEqual({ task_id: 1 })
+    expect(sqlite.pragma('foreign_key_check')).toEqual([])
   })
 })

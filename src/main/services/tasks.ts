@@ -1,14 +1,23 @@
 import { and, asc, count, eq, isNull, max, ne, type SQL } from 'drizzle-orm'
-import { MAX_TOP_TASKS_PER_DAY } from '@shared/domain'
+import { MAX_TOP_TASKS_PER_DAY, type TaskKind } from '@shared/domain'
 import type { CreateTaskInput, MoveDirection, UpdateTaskInput } from '@shared/schemas'
 import type { AppDatabase, DatabaseExecutor } from '../db/client'
 import type { TaskRecord } from '@shared/types'
 import { projects, tasks } from '../db/schema'
 import { DomainError, projectNotFound, taskNotFound } from './errors'
 
-/** New tasks go to the end of their project (or of the loose tasks). */
-/** Accepts a transaction too: sorting the inbox creates the task inside its own one. */
+// Rule R9: a paso is done by hand; an estadio only groups subtasks and is done exactly when
+// it has subtasks and all of them are done. Every write that can change that calls
+// syncStageDone inside the same transaction.
+
+/**
+ * New tasks go to the end of their siblings: the project's top-level list, the estadio's
+ * subtasks, or the loose tasks. Accepts a transaction too: sorting the inbox creates the
+ * task inside its own one.
+ */
 export function createTask(db: DatabaseExecutor, input: CreateTaskInput): TaskRecord {
+  const kind = input.kind ?? 'paso'
+  const parentId = input.parentId ?? null
   return db.transaction((tx) => {
     if (input.projectId !== null) {
       const project = tx
@@ -19,16 +28,31 @@ export function createTask(db: DatabaseExecutor, input: CreateTaskInput): TaskRe
       if (!project) throw projectNotFound(input.projectId)
     }
 
+    if (kind === 'estadio') {
+      if (input.projectId === null) {
+        throw stageRule('Un estadio va siempre dentro de un proyecto.')
+      }
+      if (parentId !== null) {
+        throw stageRule('Un estadio no puede ir dentro de otro estadio.')
+      }
+      if (input.plannedFor || input.estimatedMinutes) {
+        throw stageRule('Un estadio no se planifica ni lleva duración: sus subtareas sí.')
+      }
+    }
+    if (parentId !== null) findStage(tx, parentId, input.projectId)
+
     const last = tx
       .select({ position: max(tasks.position) })
       .from(tasks)
-      .where(sameProject(input.projectId))
+      .where(siblingsOf(input.projectId, parentId))
       .get()
 
-    return tx
+    const created = tx
       .insert(tasks)
       .values({
         projectId: input.projectId,
+        kind,
+        parentId,
         title: input.title,
         estimatedMinutes: input.estimatedMinutes ?? null,
         dueDate: input.dueDate ?? null,
@@ -37,42 +61,115 @@ export function createTask(db: DatabaseExecutor, input: CreateTaskInput): TaskRe
       })
       .returning()
       .get()
+
+    // A new pending subtask reopens a done estadio; it can never finish it.
+    if (parentId !== null) syncStageDone(tx, parentId, null)
+    return created
   })
 }
 
 export function updateTask(db: AppDatabase, taskId: number, changes: UpdateTaskInput): TaskRecord {
-  if (Object.keys(changes).length === 0) return findTask(db, taskId)
-  const updated = db.update(tasks).set(changes).where(eq(tasks.id, taskId)).returning().get()
-  if (!updated) throw taskNotFound(taskId)
-  return updated
+  return db.transaction((tx) => {
+    const task = findTask(tx, taskId)
+    if (Object.keys(changes).length === 0) return task
+    if (task.kind === 'estadio' && changes.estimatedMinutes) {
+      throw stageRule('La duración de un estadio es la suma de sus subtareas.')
+    }
+    return tx.update(tasks).set(changes).where(eq(tasks.id, taskId)).returning().get()
+  })
 }
 
 export function completeTask(db: AppDatabase, taskId: number, now: Date): TaskRecord {
-  const updated = db
-    .update(tasks)
-    .set({ doneAt: now })
-    .where(eq(tasks.id, taskId))
-    .returning()
-    .get()
-  if (!updated) throw taskNotFound(taskId)
-  return updated
+  return db.transaction((tx) => {
+    const task = findTask(tx, taskId)
+    if (task.kind === 'estadio') {
+      throw stageRule('Un estadio se termina solo, al completar todas sus subtareas.')
+    }
+    const updated = tx
+      .update(tasks)
+      .set({ doneAt: now })
+      .where(eq(tasks.id, taskId))
+      .returning()
+      .get()
+    if (task.parentId !== null) syncStageDone(tx, task.parentId, now)
+    return updated
+  })
 }
 
-/** Back to pending, at its previous position. */
+/** Back to pending, at its previous position. Reopening a subtask reopens its estadio. */
 export function reopenTask(db: AppDatabase, taskId: number): TaskRecord {
-  const updated = db
-    .update(tasks)
-    .set({ doneAt: null })
-    .where(eq(tasks.id, taskId))
-    .returning()
-    .get()
-  if (!updated) throw taskNotFound(taskId)
-  return updated
+  return db.transaction((tx) => {
+    const task = findTask(tx, taskId)
+    if (task.kind === 'estadio') {
+      throw stageRule('Un estadio vuelve a estar pendiente al reabrir una de sus subtareas.')
+    }
+    const updated = tx
+      .update(tasks)
+      .set({ doneAt: null })
+      .where(eq(tasks.id, taskId))
+      .returning()
+      .get()
+    if (task.parentId !== null) syncStageDone(tx, task.parentId, null)
+    return updated
+  })
 }
 
-export function deleteTask(db: AppDatabase, taskId: number): void {
-  const deleted = db.delete(tasks).where(eq(tasks.id, taskId)).returning({ id: tasks.id }).get()
-  if (!deleted) throw taskNotFound(taskId)
+/**
+ * Deleting an estadio takes its subtasks with it (FK cascade; the UI confirms first).
+ * Deleting the last pending subtask can leave the estadio done, hence `now`.
+ */
+export function deleteTask(db: AppDatabase, taskId: number, now: Date): void {
+  db.transaction((tx) => {
+    const task = findTask(tx, taskId)
+    tx.delete(tasks).where(eq(tasks.id, taskId)).run()
+    if (task.parentId !== null) syncStageDone(tx, task.parentId, now)
+  })
+}
+
+/** How many subtasks deleting this task takes with it, for the confirmation. */
+export function countSubtasks(db: DatabaseExecutor, taskId: number): number {
+  const row = db.select({ total: count() }).from(tasks).where(eq(tasks.parentId, taskId)).get()
+  return row?.total ?? 0
+}
+
+/**
+ * Paso → estadio: only a pending top-level paso of a project. It leaves the day and drops
+ * its duration, which an estadio does not have. Estadio → paso: only without subtasks.
+ */
+export function setTaskKind(db: AppDatabase, taskId: number, kind: TaskKind): TaskRecord {
+  return db.transaction((tx) => {
+    const task = findTask(tx, taskId)
+    if (task.kind === kind) return task
+
+    if (kind === 'estadio') {
+      if (task.projectId === null) {
+        throw stageRule('Un estadio va siempre dentro de un proyecto.')
+      }
+      if (task.parentId !== null) {
+        throw stageRule('Una subtarea no puede ser un estadio: hay un solo nivel.')
+      }
+      if (task.doneAt !== null) {
+        throw new DomainError('TASK_ALREADY_DONE', 'Reabrí la tarea antes de convertirla.')
+      }
+      return tx
+        .update(tasks)
+        .set({ kind, plannedFor: null, isTop: false, estimatedMinutes: null })
+        .where(eq(tasks.id, taskId))
+        .returning()
+        .get()
+    }
+
+    if (countSubtasks(tx, taskId) > 0) {
+      throw stageRule('Para convertirlo en paso, primero sacale las subtareas.')
+    }
+    // An empty estadio is pending, so the paso starts pending too.
+    return tx
+      .update(tasks)
+      .set({ kind, doneAt: null })
+      .where(eq(tasks.id, taskId))
+      .returning()
+      .get()
+  })
 }
 
 /**
@@ -83,6 +180,7 @@ export function planTask(db: AppDatabase, taskId: number, day: string | null): T
   return db.transaction((tx) => {
     const task = findTask(tx, taskId)
     if (task.plannedFor === day) return task
+    if (task.kind === 'estadio') throw stageNotPlannable()
     return tx
       .update(tasks)
       .set({ plannedFor: day, isTop: false })
@@ -99,7 +197,8 @@ export function planTask(db: AppDatabase, taskId: number, day: string | null): T
 export function setTaskTop(db: AppDatabase, taskId: number, day: string): TaskRecord {
   return db.transaction(
     (tx) => {
-      findTask(tx, taskId)
+      const task = findTask(tx, taskId)
+      if (task.kind === 'estadio') throw stageNotPlannable()
       const row = tx
         .select({ topCount: count() })
         .from(tasks)
@@ -131,37 +230,42 @@ export function clearTaskTop(db: AppDatabase, taskId: number): TaskRecord {
   return updated
 }
 
-/** Alt+↑ / Alt+↓: swaps a pending task with its neighbour. At the edge it does nothing. */
+/**
+ * Alt+↑ / Alt+↓: swaps a pending task with its neighbour among its siblings (a subtask
+ * stays inside its estadio). At the edge it does nothing.
+ */
 export function moveTask(db: AppDatabase, taskId: number, direction: MoveDirection): TaskRecord[] {
   return db.transaction((tx) => {
     const task = findTask(tx, taskId)
     if (task.doneAt !== null) {
       throw new DomainError('TASK_ALREADY_DONE', 'Las tareas terminadas no se reordenan.')
     }
-    const order = listPendingIds(tx, task.projectId)
+    const order = listPendingIds(tx, task.projectId, task.parentId)
     const from = order.indexOf(taskId)
     const to = direction === 'up' ? from - 1 : from + 1
-    if (to < 0 || to >= order.length) return listPending(tx, task.projectId)
+    if (to < 0 || to >= order.length) return listPending(tx, task.projectId, task.parentId)
 
     const neighbour = order[to] as number
     order[to] = taskId
     order[from] = neighbour
     writeOrder(tx, order)
-    return listPending(tx, task.projectId)
+    return listPending(tx, task.projectId, task.parentId)
   })
 }
 
 /**
- * Drag and drop: the full new order of the pending tasks. If the list no longer matches
+ * Drag and drop: the full new order of the pending siblings. If the list no longer matches
  * (a task was added or completed meanwhile) nothing changes.
  */
 export function reorderTasks(
   db: AppDatabase,
   projectId: number | null,
+  parentId: number | null,
   orderedTaskIds: number[]
 ): TaskRecord[] {
   return db.transaction((tx) => {
-    const current = listPendingIds(tx, projectId)
+    if (parentId !== null) findStage(tx, parentId, projectId)
+    const current = listPendingIds(tx, projectId, parentId)
     const sameSet =
       current.length === orderedTaskIds.length &&
       new Set(orderedTaskIds).size === orderedTaskIds.length &&
@@ -173,21 +277,51 @@ export function reorderTasks(
       )
     }
     writeOrder(tx, orderedTaskIds)
-    return listPending(tx, projectId)
+    return listPending(tx, projectId, parentId)
   })
 }
 
-function listPending(db: DatabaseExecutor, projectId: number | null): TaskRecord[] {
+/**
+ * Rule R9: an estadio is done when it has subtasks and all are done; otherwise pending.
+ * Keeps the original instant if it was already done. `now` may be null only for writes
+ * that add a pending subtask, which can never finish the estadio.
+ */
+export function syncStageDone(db: DatabaseExecutor, stageId: number, now: Date | null): void {
+  const stage = findTask(db, stageId)
+  const row = db
+    .select({ total: count(), done: count(tasks.doneAt) })
+    .from(tasks)
+    .where(eq(tasks.parentId, stageId))
+    .get()
+  const total = row?.total ?? 0
+  const allDone = total > 0 && row?.done === total
+  if (allDone && stage.doneAt === null && now === null) {
+    throw new Error(`syncStageDone(${stageId}) would finish the estadio but got no instant`)
+  }
+  const doneAt = allDone ? (stage.doneAt ?? now) : null
+  if (doneAt?.getTime() === stage.doneAt?.getTime()) return
+  db.update(tasks).set({ doneAt }).where(eq(tasks.id, stageId)).run()
+}
+
+function listPending(
+  db: DatabaseExecutor,
+  projectId: number | null,
+  parentId: number | null
+): TaskRecord[] {
   return db
     .select()
     .from(tasks)
-    .where(and(sameProject(projectId), isNull(tasks.doneAt)))
+    .where(and(siblingsOf(projectId, parentId), isNull(tasks.doneAt)))
     .orderBy(asc(tasks.position), asc(tasks.id))
     .all()
 }
 
-function listPendingIds(db: DatabaseExecutor, projectId: number | null): number[] {
-  return listPending(db, projectId).map((task) => task.id)
+function listPendingIds(
+  db: DatabaseExecutor,
+  projectId: number | null,
+  parentId: number | null
+): number[] {
+  return listPending(db, projectId, parentId).map((task) => task.id)
 }
 
 // Renumbers 0..n-1 so positions never repeat after a move.
@@ -197,12 +331,35 @@ function writeOrder(db: DatabaseExecutor, orderedTaskIds: number[]): void {
   })
 }
 
-function sameProject(projectId: number | null): SQL {
-  return projectId === null ? isNull(tasks.projectId) : eq(tasks.projectId, projectId)
+/** Tasks that share an order: same project (or loose) and same estadio (or top level). */
+function siblingsOf(projectId: number | null, parentId: number | null): SQL {
+  const inProject = projectId === null ? isNull(tasks.projectId) : eq(tasks.projectId, projectId)
+  const underParent = parentId === null ? isNull(tasks.parentId) : eq(tasks.parentId, parentId)
+  return and(inProject, underParent) as SQL
+}
+
+/** The estadio a subtask goes into: it must exist, be an estadio and be in that project. */
+function findStage(db: DatabaseExecutor, stageId: number, projectId: number | null): TaskRecord {
+  const stage = findTask(db, stageId)
+  if (stage.kind !== 'estadio') {
+    throw stageRule('Solo un estadio puede tener subtareas.')
+  }
+  if (stage.projectId !== projectId) {
+    throw stageRule('La subtarea tiene que ser del mismo proyecto que su estadio.')
+  }
+  return stage
 }
 
 function findTask(db: DatabaseExecutor, taskId: number): TaskRecord {
   const task = db.select().from(tasks).where(eq(tasks.id, taskId)).get()
   if (!task) throw taskNotFound(taskId)
   return task
+}
+
+function stageRule(message: string): DomainError {
+  return new DomainError('STAGE_RULE', message)
+}
+
+function stageNotPlannable(): DomainError {
+  return stageRule('Un estadio no se planifica: elegí una de sus subtareas.')
 }

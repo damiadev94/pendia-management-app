@@ -1,4 +1,4 @@
-import type { ProjectStatus, ProjectType } from './domain'
+import type { ProjectStatus, ProjectType, TaskKind } from './domain'
 
 // Data shapes that cross IPC. Services in main are typed against these, so the
 // compiler checks that the database rows still fit what the renderer expects.
@@ -18,6 +18,9 @@ export interface ProjectRecord {
 export interface TaskRecord {
   id: number
   projectId: number | null
+  kind: TaskKind
+  /** The estadio this subtask belongs to; null for top-level tasks. */
+  parentId: number | null
   title: string
   position: number
   estimatedMinutes: number | null
@@ -34,21 +37,38 @@ export interface NextAction {
 }
 
 export interface ProjectSummary extends ProjectRecord {
-  /** Rule R3: first pending task by position. Computed on every read, never stored. */
+  /** Rule R3: first pending paso, entering estadios. Computed on every read, never stored. */
   nextAction: NextAction | null
+  /** Pasos and subtasks only: an estadio is not something to do. */
   doneTaskCount: number
   totalTaskCount: number
   /** Rule R4: active project without pending tasks. Warns, does not block. */
   missingNextAction: boolean
 }
 
+/** A top-level task of a project. Only an estadio has subtasks. */
+export interface ProjectItem extends TaskRecord {
+  /** Pending ones by position, then done ones, most recently completed first. */
+  subtasks: TaskRecord[]
+}
+
 export interface ProjectDetail {
   project: ProjectRecord
-  /** Ordered by position; the first one is the next action. */
-  pendingTasks: TaskRecord[]
+  /** Top-level pasos and estadios not done, ordered by position. */
+  pendingTasks: ProjectItem[]
   /** Most recently completed first. */
-  doneTasks: TaskRecord[]
+  doneTasks: ProjectItem[]
+  /** Rule R3: a paso or the first pending subtask of an estadio. */
   nextActionId: number | null
+}
+
+/** A project that has estadios to copy from (rule R9, "Copiar estadios de…"). */
+export interface StageSource {
+  id: number
+  name: string
+  type: ProjectType
+  status: ProjectStatus
+  stageTitles: string[]
 }
 
 export type ProjectCounts = Record<ProjectStatus, number>
@@ -59,9 +79,15 @@ export interface TaskProject {
   type: ProjectRecord['type']
 }
 
-/** A task with the project it belongs to (null for loose tasks). */
+export interface TaskStage {
+  id: number
+  title: string
+}
+
+/** A task with the project it belongs to (null for loose tasks) and its estadio, if any. */
 export interface TodayTask extends TaskRecord {
   project: TaskProject | null
+  stage: TaskStage | null
 }
 
 /** Rule R7: what is planned for the day against the daily capacity. */
@@ -116,5 +142,12 @@ export interface ShortcutStatus {
 
 export interface SearchResults {
   projects: { id: number; name: string; type: ProjectType; status: ProjectStatus }[]
-  tasks: { id: number; title: string; done: boolean; project: TaskProject | null }[]
+  tasks: {
+    id: number
+    title: string
+    kind: TaskKind
+    done: boolean
+    project: TaskProject | null
+    stage: TaskStage | null
+  }[]
 }

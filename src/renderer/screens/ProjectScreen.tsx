@@ -1,5 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AddTaskField } from '@renderer/components/project/AddTaskField'
+import { CopyStagesDialog } from '@renderer/components/project/CopyStagesDialog'
+import { Button } from '@renderer/components/ui/button'
 import { DoneTasks } from '@renderer/components/project/DoneTasks'
 import { ProjectHeader } from '@renderer/components/project/ProjectHeader'
 import { ProjectNotes } from '@renderer/components/project/ProjectNotes'
@@ -27,6 +29,12 @@ export function ProjectScreen({
   const goBack = (): void => onNavigate({ screen: 'proyectos', focusProjectId: projectId })
   const loaded = data !== undefined
   const focusedTask = useRef(false)
+  const [copyOpen, setCopyOpen] = useState(false)
+  const copyReturnFocus = useRef<HTMLElement | null>(null)
+  const openCopyStages = (returnFocusTo: HTMLElement | null): void => {
+    copyReturnFocus.current = returnFocusTo
+    setCopyOpen(true)
+  }
 
   useEffect(() => {
     if (!loaded || focusTaskId === undefined || focusedTask.current) return
@@ -67,6 +75,13 @@ export function ProjectScreen({
         focusTitle={!focusAddTask && !hasNoTasks && focusTaskId === undefined}
         onBack={goBack}
         onDeleted={() => onNavigate({ screen: 'proyectos' })}
+        onCopyStages={openCopyStages}
+      />
+      <CopyStagesDialog
+        projectId={project.id}
+        open={copyOpen}
+        onOpenChange={setCopyOpen}
+        returnFocusTo={copyReturnFocus}
       />
 
       <div className="mt-8 grid items-start gap-8 @3xl:grid-cols-[minmax(0,1fr)_18rem]">
@@ -80,12 +95,25 @@ export function ProjectScreen({
             autoFocus={focusAddTask || hasNoTasks}
           />
           {pendingTasks.length === 0 ? (
-            <p className="mt-6 text-section">
-              {hasNoTasks ? '¿Cuál es el primer paso?' : 'No quedan tareas pendientes.'}
-            </p>
+            <div className="mt-6 grid justify-items-start gap-3">
+              <p className="text-section">
+                {hasNoTasks ? '¿Cuál es el primer paso?' : 'No quedan tareas pendientes.'}
+              </p>
+              {hasNoTasks && (
+                <Button
+                  variant="ghost"
+                  className="-ml-3"
+                  onClick={(event) => openCopyStages(event.currentTarget)}
+                >
+                  Copiar estadios de otro proyecto
+                </Button>
+              )}
+            </div>
           ) : (
             <TaskList
               projectId={project.id}
+              parentId={null}
+              label="Tareas pendientes"
               tasks={pendingTasks}
               nextActionId={nextActionId}
               onEmptied={() => addTaskRef.current?.focus()}

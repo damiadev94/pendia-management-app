@@ -12,6 +12,7 @@ import {
 } from '@shared/ipc'
 import {
   captureSchema,
+  copyStagesSchema,
   inboxToTaskSchema,
   shortcutSchema,
   createProjectSchema,
@@ -20,6 +21,7 @@ import {
   idSchema,
   moveDirectionSchema,
   projectStatusSchema,
+  taskKindSchema,
   updateProjectSchema,
   updateTaskSchema
 } from '@shared/schemas'
@@ -28,6 +30,7 @@ import { DomainError } from './services/errors'
 import * as inbox from './services/inbox'
 import * as projects from './services/projects'
 import { search } from './services/search'
+import * as stages from './services/stages'
 import * as tasks from './services/tasks'
 import * as today from './services/today'
 import {
@@ -78,6 +81,7 @@ const READ_ONLY = new Set<IpcChannel>([
   'projects:counts',
   'projects:get',
   'projects:deletionSummary',
+  'projects:stageSources',
   'today:get',
   'today:candidates',
   'inbox:list',
@@ -131,6 +135,14 @@ export function buildChannels(
       schema: projectRef,
       handle: ({ projectId }) => projects.deleteProject(db, projectId)
     },
+    'projects:stageSources': {
+      schema: projectRef,
+      handle: ({ projectId }) => stages.listStageSources(db, projectId)
+    },
+    'projects:copyStages': {
+      schema: copyStagesSchema,
+      handle: (input) => stages.copyStages(db, input)
+    },
     'tasks:create': { schema: createTaskSchema, handle: (input) => tasks.createTask(db, input) },
     'tasks:update': {
       schema: taskRef.extend({ changes: updateTaskSchema }),
@@ -144,9 +156,13 @@ export function buildChannels(
     'tasks:delete': {
       schema: taskRef,
       handle: ({ taskId }) => {
-        tasks.deleteTask(db, taskId)
+        tasks.deleteTask(db, taskId, new Date())
         return null
       }
+    },
+    'tasks:setKind': {
+      schema: taskRef.extend({ kind: taskKindSchema }),
+      handle: ({ taskId, kind }) => tasks.setTaskKind(db, taskId, kind)
     },
     'tasks:move': {
       schema: taskRef.extend({ direction: moveDirectionSchema }),
@@ -155,9 +171,11 @@ export function buildChannels(
     'tasks:reorder': {
       schema: z.object({
         projectId: idSchema.nullable(),
+        parentId: idSchema.nullable(),
         orderedTaskIds: z.array(idSchema).max(10000)
       }),
-      handle: ({ projectId, orderedTaskIds }) => tasks.reorderTasks(db, projectId, orderedTaskIds)
+      handle: ({ projectId, parentId, orderedTaskIds }) =>
+        tasks.reorderTasks(db, projectId, parentId, orderedTaskIds)
     },
     'tasks:plan': {
       schema: taskRef.extend({ day: daySchema.nullable() }),
@@ -239,6 +257,10 @@ export const UNDOABLE: UndoableChannels = {
   'tasks:reopen': { scope: byTask, message: () => 'Tarea reabierta' },
   'tasks:delete': { scope: byTask, message: () => 'Tarea borrada' },
   'tasks:move': { scope: byTask, message: () => 'Tarea movida' },
+  'tasks:setKind': {
+    scope: byTask,
+    message: ({ kind }) => (kind === 'estadio' ? 'Convertida en estadio' : 'Convertido en paso')
+  },
   'tasks:reorder': {
     scope: (_db, { projectId }) => ({ projectIds: [], taskGroups: [projectId], inboxIds: [] }),
     message: () => 'Orden cambiado'
@@ -250,6 +272,11 @@ export const UNDOABLE: UndoableChannels = {
   },
   'tasks:setTop': { scope: byTask, message: () => 'Tarea priorizada' },
   'tasks:clearTop': { scope: byTask, message: () => 'Tarea quitada de las tres' },
+  'projects:copyStages': {
+    scope: byProject,
+    message: (_input, { copiedStageCount }) =>
+      plural(copiedStageCount, 'estadio copiado', 'estadios copiados')
+  },
   'projects:setStatus': { scope: byProject, message: ({ status }) => STATUS_MESSAGE[status] },
   'projects:delete': {
     scope: byProject,

@@ -17,8 +17,9 @@ import {
   verticalListSortingStrategy
 } from '@dnd-kit/sortable'
 import type { MoveDirection } from '@shared/schemas'
-import type { TaskRecord } from '@shared/types'
+import type { ProjectItem, TaskRecord } from '@shared/types'
 import { useWrite } from '@renderer/queries/projects'
+import { StageRow } from './StageRow'
 import { TaskRow } from './TaskRow'
 
 const INSTRUCTIONS: ScreenReaderInstructions = {
@@ -36,17 +37,29 @@ function positionOf(tasks: TaskRecord[], id: string | number | undefined): numbe
 
 interface TaskListProps {
   projectId: number
-  tasks: TaskRecord[]
+  /** The estadio whose subtasks these are; null for the project's own list. */
+  parentId: number | null
+  /** Accessible name of the list. */
+  label: string
+  tasks: ProjectItem[]
   nextActionId: number | null
   /** Called when the last pending task leaves the list, to move focus somewhere useful. */
   onEmptied: () => void
 }
 
+// The element that takes focus in each kind of row: an estadio has no checkbox.
+const MAIN_SLOT = { paso: 'checkbox', estadio: 'toggle' } as const
+
 type FocusTarget = { taskId: number; slot: string }
 
-/** Pending tasks in order. Drag by the handle or Alt+↑/↓ to reorder. */
+/**
+ * Pending tasks in order. Drag by the handle or Alt+↑/↓ to reorder. Used for the project's
+ * list and, inside each estadio, for its subtasks: an item never leaves its list.
+ */
 export function TaskList({
   projectId,
+  parentId,
+  label,
   tasks,
   nextActionId,
   onEmptied
@@ -55,6 +68,7 @@ export function TaskList({
   const move = useWrite('tasks:move')
   const complete = useWrite('tasks:complete')
   const remove = useWrite('tasks:delete')
+  const setKind = useWrite('tasks:setKind')
   // Optimistic order while a drag is being saved.
   const [optimisticOrder, setOptimisticOrder] = useState<number[] | null>(null)
   const pendingFocus = useRef<FocusTarget | null>(null)
@@ -100,7 +114,7 @@ export function TaskList({
     const newOrder = arrayMove(ids, ids.indexOf(Number(active.id)), ids.indexOf(Number(over.id)))
     setOptimisticOrder(newOrder)
     reorder.mutate(
-      { projectId, orderedTaskIds: newOrder },
+      { projectId, parentId, orderedTaskIds: newOrder },
       { onSettled: () => setOptimisticOrder(null) }
     )
   }
@@ -109,7 +123,8 @@ export function TaskList({
     const slot = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>(
       '[data-focus-slot]'
     )?.dataset['focusSlot']
-    pendingFocus.current = { taskId, slot: slot ?? 'checkbox' }
+    const kind = tasks.find((task) => task.id === taskId)?.kind ?? 'paso'
+    pendingFocus.current = { taskId, slot: slot ?? MAIN_SLOT[kind] }
   }
 
   function handleMove(taskId: number, direction: MoveDirection): void {
@@ -117,12 +132,18 @@ export function TaskList({
     move.mutate({ taskId, direction })
   }
 
+  // The row is replaced by the other kind's row: keep focus on its convert button.
+  function handleConvert(task: ProjectItem): void {
+    rememberFocus(task.id)
+    setKind.mutate({ taskId: task.id, kind: task.kind === 'paso' ? 'estadio' : 'paso' })
+  }
+
   // After completing or deleting, focus the next task's checkbox (or the add field).
   function focusAfterLeaving(taskId: number): void {
     const index = ordered.findIndex((task) => task.id === taskId)
     const neighbour = ordered[index + 1] ?? ordered[index - 1]
     if (neighbour) {
-      pendingFocus.current = { taskId: neighbour.id, slot: 'checkbox' }
+      pendingFocus.current = { taskId: neighbour.id, slot: MAIN_SLOT[neighbour.kind] }
     } else {
       onEmptied()
     }
@@ -139,23 +160,39 @@ export function TaskList({
         items={ordered.map((task) => task.id)}
         strategy={verticalListSortingStrategy}
       >
-        <ul aria-label="Tareas pendientes" className="mt-4 border-t border-border">
-          {ordered.map((task) => (
-            <TaskRow
-              key={task.id}
-              task={task}
-              isNextAction={task.id === nextActionId}
-              onMove={(direction) => handleMove(task.id, direction)}
-              onComplete={() => {
-                focusAfterLeaving(task.id)
-                complete.mutate({ taskId: task.id })
-              }}
-              onDelete={() => {
-                focusAfterLeaving(task.id)
-                remove.mutate({ taskId: task.id })
-              }}
-            />
-          ))}
+        <ul
+          aria-label={label}
+          className={parentId === null ? 'mt-4 border-t border-border' : 'border-t border-border'}
+        >
+          {ordered.map((task) =>
+            task.kind === 'estadio' ? (
+              <StageRow
+                key={task.id}
+                projectId={projectId}
+                stage={task}
+                nextActionId={nextActionId}
+                onMove={(direction) => handleMove(task.id, direction)}
+                onConvert={() => handleConvert(task)}
+                onDeleting={() => focusAfterLeaving(task.id)}
+              />
+            ) : (
+              <TaskRow
+                key={task.id}
+                task={task}
+                isNextAction={task.id === nextActionId}
+                onConvert={parentId === null ? () => handleConvert(task) : undefined}
+                onMove={(direction) => handleMove(task.id, direction)}
+                onComplete={() => {
+                  focusAfterLeaving(task.id)
+                  complete.mutate({ taskId: task.id })
+                }}
+                onDelete={() => {
+                  focusAfterLeaving(task.id)
+                  remove.mutate({ taskId: task.id })
+                }}
+              />
+            )
+          )}
         </ul>
       </SortableContext>
     </DndContext>

@@ -8,3 +8,10 @@ export type ProjectStatus = (typeof PROJECT_STATUS)[number]
 
 /** Rule R2: at most this many top tasks per day, done ones included. */
 export const MAX_TOP_TASKS_PER_DAY = 3
+
+/**
+ * Rule R9: a paso is something to do; an estadio groups subtasks (pasos) and is never done
+ * by hand: it is done when all its subtasks are. Only one level: subtasks have no children.
+ */
+export const TASK_KINDS = ['paso', 'estadio'] as const
+export type TaskKind = (typeof TASK_KINDS)[number]

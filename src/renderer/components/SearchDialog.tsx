@@ -27,6 +27,19 @@ interface Option {
   route: Route
 }
 
+function describeTask(task: SearchResults['tasks'][number]): string {
+  const what =
+    task.kind === 'estadio'
+      ? task.done
+        ? 'Estadio terminado'
+        : 'Estadio'
+      : task.done
+        ? 'Tarea terminada'
+        : 'Tarea'
+  const where = task.project ? task.project.name : 'Sin proyecto'
+  return `${what} · ${where}${task.stage ? ` › ${task.stage.title}` : ''}`
+}
+
 function toOptions(results: SearchResults | undefined): Option[] {
   if (!results) return []
   const projects = results.projects.map<Option>((project) => ({
@@ -40,7 +53,7 @@ function toOptions(results: SearchResults | undefined): Option[] {
   const tasks = results.tasks.map<Option>((task) => ({
     key: `t${task.id}`,
     title: task.title,
-    detail: `Tarea${task.done ? ' terminada' : ''} · ${task.project ? task.project.name : 'Sin proyecto'}`,
+    detail: describeTask(task),
     swatch: task.project ? PROJECT_TYPE_SWATCH[task.project.type] : null,
     done: task.done,
     // Loose tasks live in Hoy: there is no other screen for them.

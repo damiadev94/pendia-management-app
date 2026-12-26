@@ -125,7 +125,7 @@ Orden: captura, fecha con horas planificadas, "Las tres de hoy", "Si queda tiemp
 
 - **Barra de horas** con referencia escrita debajo: "Trabajo 2 h 45, Estudio 1 h, Otras 30 min". Si se pasa: "Te pasaste 45 min" en `--warning`.
 - **Las tres:** con tres elegidas, la acción "Priorizar" se deshabilita y explica "Ya elegiste tres".
-- **Agregar a Hoy:** botón "Elegir tareas" que abre un panel con las próximas acciones de cada proyecto.
+- **Agregar a Hoy:** botón "Elegir tareas" que abre un panel con las próximas acciones de cada proyecto. Una subtarea muestra "Proyecto › Estadio".
 - **Quedó de antes:** cada tarea ofrece "Hoy", "Otro día" y "Borrar".
 - **Columna derecha:** en la etapa 1 muestra "Vence pronto" (7 días) y los proyectos sin próxima acción. Nada de plata ni estudio.
 
@@ -152,9 +152,12 @@ Una tabla real (`<table>`) por tipo: Proyecto, Próxima acción, Fecha y Tareas 
 ### Detalle de proyecto
 
 - Arriba: volver, nombre editable en el lugar, tipo, fecha y menú con Pausar, Terminar y Borrar.
-- **Campo "Agregar tarea" siempre visible** al comienzo de la lista. `Enter` agrega y deja el cursor listo para otra.
-- La primera pendiente lleva la etiqueta "Próxima".
-- Reordenar arrastrando y también con `Alt+↑` y `Alt+↓`.
+- **Campo "Agregar tarea" siempre visible** al comienzo de la lista, con la elección "Paso" o "Estadio" al lado. `Enter` agrega y deja el cursor listo para otra.
+- La próxima acción lleva la etiqueta "Próxima": un paso, o la primera subtarea pendiente de un estadio.
+- **Estadio:** fila con su nombre, la etiqueta "Estadio", "2 de 5" y lo que queda de duración. No tiene casilla: se termina al completar sus subtareas. Se despliega con sus subtareas pendientes, el campo "Agregar subtarea" y sus terminadas plegadas. Sin subtareas muestra "Sin subtareas" en `--warning`. Borrarlo con subtareas pide confirmación: "Se borran también 3 subtareas", botón "Borrar estadio".
+- Un paso se convierte en estadio desde su fila, y un estadio vacío vuelve a paso.
+- **Copiar estadios de…** en el menú del proyecto, y como botón en un proyecto vacío: se elige otro proyecto y se agregan sus estadios al final, con sus subtareas pendientes.
+- Reordenar arrastrando y también con `Alt+↑` y `Alt+↓`. Una subtarea se mueve solo dentro de su estadio.
 - Terminadas al final, plegadas: "2 terminadas".
 - Notas a la derecha, con guardado automático.
 

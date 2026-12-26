@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { PROJECT_STATUS, PROJECT_TYPES } from './domain'
+import { PROJECT_STATUS, PROJECT_TYPES, TASK_KINDS } from './domain'
 import { parseLocalDay } from './dates'
 
 // Input schemas: ipc.ts parses with these before calling a service (CLAUDE.md "Zod en los límites").
@@ -31,6 +31,7 @@ const taskTitleSchema = z.string().trim().min(1, 'Escribí la tarea').max(500, '
 
 export const projectTypeSchema = z.enum(PROJECT_TYPES)
 export const projectStatusSchema = z.enum(PROJECT_STATUS)
+export const taskKindSchema = z.enum(TASK_KINDS)
 
 /** "Nuevo proyecto" asks only for name and type; study projects also need "Para qué". */
 export const createProjectSchema = z
@@ -57,6 +58,10 @@ export type UpdateProjectInput = z.output<typeof updateProjectSchema>
 
 export const createTaskSchema = z.object({
   projectId: idSchema.nullable(),
+  /** Default 'paso'. An estadio needs a project and takes no day nor duration. */
+  kind: taskKindSchema.optional(),
+  /** The estadio a subtask goes into; it must belong to projectId. */
+  parentId: idSchema.nullable().optional(),
   title: taskTitleSchema,
   estimatedMinutes: minutesSchema.nullable().optional(),
   dueDate: daySchema.nullable().optional(),
@@ -72,6 +77,15 @@ export const updateTaskSchema = z
   })
   .partial()
 export type UpdateTaskInput = z.output<typeof updateTaskSchema>
+
+/** "Copiar estadios de…": the estadios of source, with their subtasks, go to target. */
+export const copyStagesSchema = z
+  .object({ projectId: idSchema, sourceProjectId: idSchema })
+  .refine((input) => input.projectId !== input.sourceProjectId, {
+    path: ['sourceProjectId'],
+    message: 'Elegí otro proyecto'
+  })
+export type CopyStagesInput = z.output<typeof copyStagesSchema>
 
 export const moveDirectionSchema = z.enum(['up', 'down'])
 export type MoveDirection = z.output<typeof moveDirectionSchema>

@@ -1,6 +1,6 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { GripVerticalIcon, Trash2Icon } from 'lucide-react'
+import { GripVerticalIcon, LayersIcon, Trash2Icon } from 'lucide-react'
 import type { MoveDirection } from '@shared/schemas'
 import type { TaskRecord } from '@shared/types'
 import { InlineEditableText } from '@renderer/components/InlineEditableText'
@@ -13,6 +13,8 @@ import { DurationField } from './DurationField'
 interface TaskRowProps {
   task: TaskRecord
   isNextAction: boolean
+  /** Turns it into an estadio. Absent for subtasks: there is one level only. */
+  onConvert?: () => void
   onMove: (direction: MoveDirection) => void
   onComplete: () => void
   onDelete: () => void
@@ -21,6 +23,7 @@ interface TaskRowProps {
 export function TaskRow({
   task,
   isNextAction,
+  onConvert,
   onMove,
   onComplete,
   onDelete
@@ -44,6 +47,8 @@ export function TaskRow({
       onKeyDown={(event) => {
         if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return
         event.preventDefault()
+        // A subtask sits inside its estadio's row: the estadio must not move too.
+        event.stopPropagation()
         onMove(event.key === 'ArrowUp' ? 'up' : 'down')
       }}
       className={cn(
@@ -92,6 +97,19 @@ export function TaskRow({
           update.mutate({ taskId: task.id, changes: { estimatedMinutes } })
         }
       />
+
+      {onConvert && (
+        <Button
+          variant="ghost"
+          size="icon"
+          data-focus-slot="convert"
+          aria-label={`Convertir «${task.title}» en estadio`}
+          title="Convertir en estadio"
+          onClick={onConvert}
+        >
+          <LayersIcon aria-hidden />
+        </Button>
+      )}
 
       <Button
         variant="ghost"

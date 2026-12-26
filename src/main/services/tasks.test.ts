@@ -194,7 +194,7 @@ describe('reorderTasks', () => {
       number
     ]
 
-    expect(reorderTasks(opened.db, project.id, [c, a, b]).map((t) => t.id)).toEqual([c, a, b])
+    expect(reorderTasks(opened.db, project.id, null, [c, a, b]).map((t) => t.id)).toEqual([c, a, b])
   })
 
   it('rejects a stale list and changes nothing', () => {
@@ -202,7 +202,7 @@ describe('reorderTasks', () => {
     const [a, b] = ['A', 'B'].map((title) => newTask(title, project.id)) as [number, number]
     newTask('C, added meanwhile', project.id)
 
-    expectDomainError(() => reorderTasks(opened.db, project.id, [b, a]), 'STALE_ORDER')
+    expectDomainError(() => reorderTasks(opened.db, project.id, null, [b, a]), 'STALE_ORDER')
     expect(getProjectDetail(opened.db, project.id).pendingTasks.map((t) => t.title)).toEqual([
       'A',
       'B',
@@ -213,7 +213,7 @@ describe('reorderTasks', () => {
   it('rejects duplicated ids', () => {
     const project = createProject(opened.db, { type: 'propio', name: 'Casa' })
     const [a] = ['A', 'B'].map((title) => newTask(title, project.id)) as [number, number]
-    expectDomainError(() => reorderTasks(opened.db, project.id, [a, a]), 'STALE_ORDER')
+    expectDomainError(() => reorderTasks(opened.db, project.id, null, [a, a]), 'STALE_ORDER')
   })
 })
 
@@ -230,7 +230,7 @@ describe('updateTask and deleteTask', () => {
     const id = newTask('Llamar a Ana')
     opened.db.insert(inbox).values({ rawText: 'llamar a ana mañana', taskId: id }).run()
 
-    deleteTask(opened.db, id)
+    deleteTask(opened.db, id, NOW)
 
     expect(opened.db.select().from(inbox).all()).toMatchObject([
       { rawText: 'llamar a ana mañana', taskId: null }
@@ -238,7 +238,7 @@ describe('updateTask and deleteTask', () => {
   })
 
   it('reports a missing task', () => {
-    expectDomainError(() => deleteTask(opened.db, 999), 'NOT_FOUND')
+    expectDomainError(() => deleteTask(opened.db, 999, NOW), 'NOT_FOUND')
     expectDomainError(() => completeTask(opened.db, 999, NOW), 'NOT_FOUND')
   })
 })

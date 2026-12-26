@@ -11,6 +11,7 @@ export type DomainErrorCode =
   | 'SHORTCUT_INVALID'
   | 'SHORTCUT_TAKEN'
   | 'NOTHING_TO_UNDO'
+  | 'STAGE_RULE'
 
 export type AppErrorCode = DomainErrorCode | 'INVALID_INPUT' | 'UNEXPECTED'
 

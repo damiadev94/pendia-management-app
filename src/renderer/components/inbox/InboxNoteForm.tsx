@@ -5,7 +5,7 @@ import { Button } from '@renderer/components/ui/button'
 import { Input, fieldClassName } from '@renderer/components/ui/input'
 import { understandCapture } from '@renderer/lib/capture'
 import { cn } from '@renderer/lib/utils'
-import { useWrite } from '@renderer/queries/projects'
+import { useProjectStages, useWrite } from '@renderer/queries/projects'
 
 interface InboxNoteFormProps {
   note: InboxRecord
@@ -32,6 +32,9 @@ export function InboxNoteForm({
   const [suggested] = useState(() => understandCapture(note.rawText, writtenOn, projects))
   const [title, setTitle] = useState(suggested.title)
   const [projectId, setProjectId] = useState(suggested.project ? String(suggested.project.id) : '')
+  // Optional: the estadio the task goes into, within the chosen project.
+  const [stageId, setStageId] = useState('')
+  const stages = useProjectStages(projectId === '' ? null : Number(projectId))
   const [plannedFor, setPlannedFor] = useState(suggested.plannedFor ?? '')
   const [minutes, setMinutes] = useState(suggested.estimatedMinutes?.toString() ?? '')
   const [problem, setProblem] = useState<{ field: 'title' | 'minutes'; message: string } | null>(
@@ -74,6 +77,7 @@ export function InboxNoteForm({
       task: {
         title: trimmed,
         projectId: projectId === '' ? null : Number(projectId),
+        parentId: stageId === '' ? null : Number(stageId),
         plannedFor: plannedFor === '' ? null : plannedFor,
         estimatedMinutes
       }
@@ -122,7 +126,10 @@ export function InboxNoteForm({
         <select
           id={`${id}-project`}
           value={projectId}
-          onChange={(event) => setProjectId(event.target.value)}
+          onChange={(event) => {
+            setProjectId(event.target.value)
+            setStageId('')
+          }}
           className={cn(fieldClassName, 'h-control')}
         >
           <option value="">Sin proyecto</option>
@@ -138,6 +145,27 @@ export function InboxNoteForm({
           </p>
         )}
       </div>
+
+      {stages.length > 0 && (
+        <div className="grid gap-2">
+          <label htmlFor={`${id}-stage`} className="font-medium">
+            Estadio <span className="font-normal text-muted-foreground">(opcional)</span>
+          </label>
+          <select
+            id={`${id}-stage`}
+            value={stageId}
+            onChange={(event) => setStageId(event.target.value)}
+            className={cn(fieldClassName, 'h-control')}
+          >
+            <option value="">Ninguno: paso del proyecto</option>
+            {stages.map((stage) => (
+              <option key={stage.id} value={stage.id}>
+                {stage.title}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-4">
         <div className="grid gap-2">

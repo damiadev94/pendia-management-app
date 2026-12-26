@@ -5,8 +5,15 @@
 //   - Instantes ("se completó a las..."): entero, milisegundos UTC.
 //   - Duraciones: minutos enteros.
 import { sql } from 'drizzle-orm'
-import { check, index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
-import { PROJECT_STATUS, PROJECT_TYPES } from '../../shared/domain'
+import {
+  check,
+  index,
+  integer,
+  sqliteTable,
+  text,
+  type AnySQLiteColumn
+} from 'drizzle-orm/sqlite-core'
+import { PROJECT_STATUS, PROJECT_TYPES, TASK_KINDS } from '../../shared/domain'
 
 // Drizzle column builder types are long generics; inferring them keeps the column types exact.
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
@@ -17,7 +24,7 @@ const creado = () =>
     .$defaultFn(() => new Date())
 /* eslint-enable @typescript-eslint/explicit-function-return-type */
 
-export { PROJECT_STATUS, PROJECT_TYPES }
+export { PROJECT_STATUS, PROJECT_TYPES, TASK_KINDS }
 
 export const projects = sqliteTable(
   'projects',
@@ -47,8 +54,14 @@ export const tasks = sqliteTable(
     id: integer('id').primaryKey({ autoIncrement: true }),
     // null = tarea suelta ("pagar internet").
     projectId: integer('project_id').references(() => projects.id, { onDelete: 'cascade' }),
+    // R9: 'paso' se hace; 'estadio' agrupa subtareas y se termina solo cuando terminan todas.
+    kind: text('kind', { enum: TASK_KINDS }).notNull().default('paso'),
+    // null = tarea del proyecto (o suelta). Si no, el estadio al que pertenece esta subtarea.
+    parentId: integer('parent_id').references((): AnySQLiteColumn => tasks.id, {
+      onDelete: 'cascade'
+    }),
     title: text('title').notNull(),
-    // Orden dentro del proyecto. La próxima acción es la primera sin terminar:
+    // Orden entre hermanos (mismo proyecto y mismo estadio). La próxima acción es la primera sin terminar:
     // se calcula, no se guarda, así nunca queda desactualizada.
     position: integer('position').notNull().default(0),
     estimatedMinutes: integer('estimated_minutes'),
@@ -61,6 +74,18 @@ export const tasks = sqliteTable(
   (t) => [
     index('tasks_project_idx').on(t.projectId, t.doneAt, t.position),
     index('tasks_planned_idx').on(t.plannedFor),
+    index('tasks_parent_idx').on(t.parentId, t.doneAt, t.position),
+    check('tasks_kind_ok', sql`${t.kind} in ('paso','estadio')`),
+    // Un estadio no se planifica, no se prioriza, no tiene duración propia ni padre.
+    check(
+      'tasks_stage_shape',
+      sql`${t.kind} = 'paso' or (${t.plannedFor} is null and ${t.isTop} = 0 and ${t.estimatedMinutes} is null and ${t.parentId} is null)`
+    ),
+    // Estadios y subtareas siempre cuelgan de un proyecto.
+    check(
+      'tasks_stage_in_project',
+      sql`(${t.kind} = 'paso' and ${t.parentId} is null) or ${t.projectId} is not null`
+    ),
     check('tasks_title_ok', sql`length(trim(${t.title})) > 0`),
     check('tasks_minutes_ok', sql`${t.estimatedMinutes} is null or ${t.estimatedMinutes} > 0`),
     // Una prioridad siempre pertenece a un día.

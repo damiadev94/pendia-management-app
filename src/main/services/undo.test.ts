@@ -71,7 +71,7 @@ describe('undo', () => {
     const [, middle] = taskIds as [number, number]
     expectUndoable(
       () => scopeOfTask(opened.db, middle),
-      () => deleteTask(opened.db, middle)
+      () => deleteTask(opened.db, middle, NOW)
     )
   })
 
@@ -112,7 +112,7 @@ describe('undo', () => {
     const loose = createTask(opened.db, { projectId: null, title: 'Suelta' }).id
     expectUndoable(
       () => scopeOfTask(opened.db, loose),
-      () => deleteTask(opened.db, loose)
+      () => deleteTask(opened.db, loose, NOW)
     )
   })
 })

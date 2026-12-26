@@ -25,6 +25,8 @@ interface ProjectHeaderProps {
   focusTitle: boolean
   onBack: () => void
   onDeleted: () => void
+  /** Opens "Copiar estadios de…"; focus goes back to the given element afterwards. */
+  onCopyStages: (returnFocusTo: HTMLElement | null) => void
 }
 
 /** Back, name editable in place, type, date and the menu with Pausar, Terminar and Borrar. */
@@ -32,7 +34,8 @@ export function ProjectHeader({
   project,
   focusTitle,
   onBack,
-  onDeleted
+  onDeleted,
+  onCopyStages
 }: ProjectHeaderProps): React.JSX.Element {
   const today = useToday()
   const update = useWrite('projects:update')
@@ -84,6 +87,9 @@ export function ProjectHeader({
                 Terminar
               </DropdownMenuItem>
             )}
+            <DropdownMenuItem onSelect={() => onCopyStages(menuTriggerRef.current)}>
+              Copiar estadios de…
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem destructive onSelect={() => setDeleteOpen(true)}>
               Borrar proyecto

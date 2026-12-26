@@ -62,6 +62,7 @@ export function TodayTaskRow({
                 className={cn('size-2 rounded-[2px]', PROJECT_TYPE_SWATCH[task.project.type])}
               />
               {task.project.name}
+              {task.stage && ` › ${task.stage.title}`}
             </span>
           )}
           {task.estimatedMinutes !== null && <span>{formatDuration(task.estimatedMinutes)}</span>}

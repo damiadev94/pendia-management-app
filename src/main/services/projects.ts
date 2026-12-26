@@ -1,11 +1,12 @@
 import { and, asc, count, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 import { PROJECT_STATUS, type ProjectStatus } from '@shared/domain'
 import type {
-  NextAction,
   ProjectCounts,
   ProjectDetail,
+  ProjectItem,
   ProjectRecord,
-  ProjectSummary
+  ProjectSummary,
+  TaskRecord
 } from '@shared/types'
 import type { CreateProjectInput, UpdateProjectInput } from '@shared/schemas'
 import type { AppDatabase, DatabaseExecutor } from '../db/client'
@@ -29,6 +30,7 @@ export function listProjects(db: AppDatabase, status: ProjectStatus): ProjectSum
 
   const projectIds = rows.map((project) => project.id)
 
+  // "2 de 7" counts pasos and subtasks: an estadio is a group, not something to do.
   const counts = db
     .select({
       projectId: tasks.projectId,
@@ -36,26 +38,28 @@ export function listProjects(db: AppDatabase, status: ProjectStatus): ProjectSum
       done: count(tasks.doneAt)
     })
     .from(tasks)
-    .where(inArray(tasks.projectId, projectIds))
+    .where(and(inArray(tasks.projectId, projectIds), eq(tasks.kind, 'paso')))
     .groupBy(tasks.projectId)
     .all()
   const countsByProject = new Map(counts.map((row) => [row.projectId, row]))
 
   const pending = db
-    .select({ id: tasks.id, title: tasks.title, projectId: tasks.projectId })
+    .select()
     .from(tasks)
     .where(and(inArray(tasks.projectId, projectIds), isNull(tasks.doneAt)))
     .orderBy(asc(tasks.position), asc(tasks.id))
     .all()
-  const nextActionByProject = new Map<number, NextAction>()
+  const pendingByProject = new Map<number, TaskRecord[]>()
   for (const task of pending) {
-    if (task.projectId !== null && !nextActionByProject.has(task.projectId)) {
-      nextActionByProject.set(task.projectId, { id: task.id, title: task.title })
-    }
+    if (task.projectId === null) continue
+    const list = pendingByProject.get(task.projectId) ?? []
+    list.push(task)
+    pendingByProject.set(task.projectId, list)
   }
 
   return rows.map((project) => {
-    const nextAction = nextActionByProject.get(project.id) ?? null
+    const next = findNextAction(pendingByProject.get(project.id) ?? [])
+    const nextAction = next ? { id: next.id, title: next.title } : null
     const projectCounts = countsByProject.get(project.id)
     return {
       ...project,
@@ -67,23 +71,59 @@ export function listProjects(db: AppDatabase, status: ProjectStatus): ProjectSum
   })
 }
 
+/**
+ * Rule R3 with estadios (R9): walk the pending top-level tasks in order; a paso is the next
+ * action, an estadio is entered and its first pending subtask is. An estadio without
+ * pending subtasks is skipped (the detail warns about it). `pending` must be sorted by
+ * position and may mix levels.
+ */
+export function findNextAction<T extends Pick<TaskRecord, 'id' | 'kind' | 'parentId'>>(
+  pending: T[]
+): T | null {
+  for (const task of pending) {
+    if (task.parentId !== null) continue
+    if (task.kind === 'paso') return task
+    const firstSubtask = pending.find((subtask) => subtask.parentId === task.id)
+    if (firstSubtask) return firstSubtask
+  }
+  return null
+}
+
 export function getProjectDetail(db: AppDatabase, projectId: number): ProjectDetail {
   const project = findProject(db, projectId)
 
-  const pendingTasks = db
+  const pending = db
     .select()
     .from(tasks)
     .where(and(eq(tasks.projectId, projectId), isNull(tasks.doneAt)))
     .orderBy(asc(tasks.position), asc(tasks.id))
     .all()
-  const doneTasks = db
+  const done = db
     .select()
     .from(tasks)
     .where(and(eq(tasks.projectId, projectId), isNotNull(tasks.doneAt)))
     .orderBy(desc(tasks.doneAt), desc(tasks.id))
     .all()
 
-  return { project, pendingTasks, doneTasks, nextActionId: pendingTasks[0]?.id ?? null }
+  // Subtasks of each estadio: pending ones in order, then done ones, latest first.
+  const subtasksByStage = new Map<number, TaskRecord[]>()
+  for (const task of [...pending, ...done]) {
+    if (task.parentId === null) continue
+    const list = subtasksByStage.get(task.parentId) ?? []
+    list.push(task)
+    subtasksByStage.set(task.parentId, list)
+  }
+  const withSubtasks = (task: TaskRecord): ProjectItem => ({
+    ...task,
+    subtasks: subtasksByStage.get(task.id) ?? []
+  })
+
+  return {
+    project,
+    pendingTasks: pending.filter((task) => task.parentId === null).map(withSubtasks),
+    doneTasks: done.filter((task) => task.parentId === null).map(withSubtasks),
+    nextActionId: findNextAction(pending)?.id ?? null
+  }
 }
 
 export function createProject(db: AppDatabase, input: CreateProjectInput): ProjectRecord {

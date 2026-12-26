@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-query'
 import type { ProjectStatus } from '@shared/domain'
 import type { IpcChannel, IpcInput, IpcOutput } from '@shared/ipc'
-import type { ProjectCounts, ProjectDetail, ProjectSummary } from '@shared/types'
+import type { ProjectCounts, ProjectDetail, ProjectSummary, TaskStage } from '@shared/types'
 import { callApi } from '../lib/api'
 
 // Every write invalidates all data (projects, Hoy): the database is local, refetching is
@@ -36,6 +36,19 @@ export function useProjectDetail(projectId: number): UseQueryResult<ProjectDetai
     queryKey: projectKeys.detail(projectId),
     queryFn: () => callApi('projects:get', { projectId })
   })
+}
+
+/** The pending estadios of a project, to put a task into one. Nothing while projectId is null. */
+export function useProjectStages(projectId: number | null): TaskStage[] {
+  const { data } = useQuery({
+    queryKey: projectKeys.detail(projectId ?? 0),
+    queryFn: () => callApi('projects:get', { projectId: projectId ?? 0 }),
+    enabled: projectId !== null
+  })
+  if (projectId === null || !data) return []
+  return data.pendingTasks
+    .filter((task) => task.kind === 'estadio')
+    .map(({ id, title }) => ({ id, title }))
 }
 
 interface WriteOptions {

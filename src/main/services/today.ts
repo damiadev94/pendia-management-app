@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, isNotNull, isNull, lt, lte, or } from 'drizzle-o
 import { MAX_TOP_TASKS_PER_DAY } from '@shared/domain'
 import { addDays } from '@shared/dates'
 import type { DayLoad, DueSoonItem, TaskProject, TodayTask, TodayView } from '@shared/types'
+import { alias } from 'drizzle-orm/sqlite-core'
 import type { AppDatabase } from '../db/client'
 import { projects, settings, tasks } from '../db/schema'
 import { listProjects } from './projects'
@@ -145,6 +146,9 @@ function readCapacity(db: AppDatabase): number {
   return row.minutes
 }
 
+// The estadio of a subtask, shown next to the project ("Landing › Diseñar Hero").
+const stages = alias(tasks, 'stage')
+
 // Drizzle's dynamic select type is a long generic; inferring it keeps the row type exact.
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function selectTasksWithProject(db: AppDatabase) {
@@ -153,10 +157,13 @@ function selectTasksWithProject(db: AppDatabase) {
       task: tasks,
       projectId: projects.id,
       projectName: projects.name,
-      projectType: projects.type
+      projectType: projects.type,
+      stageId: stages.id,
+      stageTitle: stages.title
     })
     .from(tasks)
     .leftJoin(projects, eq(tasks.projectId, projects.id))
+    .leftJoin(stages, eq(tasks.parentId, stages.id))
     .$dynamic()
 }
 
@@ -165,6 +172,8 @@ type TaskWithProjectRow = {
   projectId: number | null
   projectName: string | null
   projectType: TaskProject['type'] | null
+  stageId: number | null
+  stageTitle: string | null
 }
 
 function toTodayTask(row: TaskWithProjectRow): TodayTask {
@@ -172,5 +181,9 @@ function toTodayTask(row: TaskWithProjectRow): TodayTask {
     row.projectId !== null && row.projectName !== null && row.projectType !== null
       ? { id: row.projectId, name: row.projectName, type: row.projectType }
       : null
-  return { ...row.task, project }
+  const stage =
+    row.stageId !== null && row.stageTitle !== null
+      ? { id: row.stageId, title: row.stageTitle }
+      : null
+  return { ...row.task, project, stage }
 }

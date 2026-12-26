@@ -1,11 +1,14 @@
 import { asc, eq } from 'drizzle-orm'
 import { normalizeForMatch } from '@shared/parseCapture'
 import type { SearchResults } from '@shared/types'
+import { alias } from 'drizzle-orm/sqlite-core'
 import type { AppDatabase } from '../db/client'
 import { projects, tasks } from '../db/schema'
 
 const MAX_PROJECTS = 8
 const MAX_TASKS = 12
+
+const stages = alias(tasks, 'stage')
 
 /**
  * Projects and tasks whose text contains every word of the query, ignoring case and
@@ -39,13 +42,17 @@ export function search(db: AppDatabase, query: string): SearchResults {
     .select({
       id: tasks.id,
       title: tasks.title,
+      kind: tasks.kind,
       doneAt: tasks.doneAt,
       projectId: tasks.projectId,
       projectName: projects.name,
-      projectType: projects.type
+      projectType: projects.type,
+      stageId: stages.id,
+      stageTitle: stages.title
     })
     .from(tasks)
     .leftJoin(projects, eq(tasks.projectId, projects.id))
+    .leftJoin(stages, eq(tasks.parentId, stages.id))
     .orderBy(asc(tasks.position), asc(tasks.id))
     .all()
     .filter((task) => matches(task.title))
@@ -59,10 +66,15 @@ export function search(db: AppDatabase, query: string): SearchResults {
       .map((task) => ({
         id: task.id,
         title: task.title,
+        kind: task.kind,
         done: task.doneAt !== null,
         project:
           task.projectId !== null && task.projectName !== null && task.projectType !== null
             ? { id: task.projectId, name: task.projectName, type: task.projectType }
+            : null,
+        stage:
+          task.stageId !== null && task.stageTitle !== null
+            ? { id: task.stageId, title: task.stageTitle }
             : null
       }))
   }

@@ -74,7 +74,11 @@ export function restoreSnapshot(db: AppDatabase, snapshot: Snapshot): void {
         .where(keep.length > 0 ? and(inGroup(group), notInArray(tasks.id, keep)) : inGroup(group))
         .run()
     }
-    for (const row of snapshot.tasks) {
+    // Estadios before their subtasks: parent_id is checked on every insert.
+    const parentsFirst = [...snapshot.tasks].sort(
+      (a, b) => Number(a.parentId !== null) - Number(b.parentId !== null)
+    )
+    for (const row of parentsFirst) {
       tx.insert(tasks).values(row).onConflictDoUpdate({ target: tasks.id, set: row }).run()
     }
 

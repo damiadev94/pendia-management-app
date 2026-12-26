@@ -1,7 +1,8 @@
-import type { ProjectStatus } from './domain'
+import type { ProjectStatus, TaskKind } from './domain'
 import type { IpcResult } from './errors'
 import type {
   InboxToTaskInput,
+  CopyStagesInput,
   CreateProjectInput,
   CreateTaskInput,
   MoveDirection,
@@ -16,6 +17,7 @@ import type {
   ProjectDetail,
   ProjectRecord,
   ProjectSummary,
+  StageSource,
   TaskRecord,
   TodayTask,
   TodayView
@@ -56,14 +58,20 @@ export interface IpcContract {
   'projects:setStatus': { input: ProjectRef & { status: ProjectStatus }; output: ProjectRecord }
   'projects:deletionSummary': { input: ProjectRef; output: { taskCount: number } }
   'projects:delete': { input: ProjectRef; output: { deletedTaskCount: number } }
+  /** Other projects with estadios, to copy them into this one. */
+  'projects:stageSources': { input: ProjectRef; output: StageSource[] }
+  'projects:copyStages': { input: CopyStagesInput; output: { copiedStageCount: number } }
   'tasks:create': { input: CreateTaskInput; output: TaskRecord }
   'tasks:update': { input: TaskRef & { changes: UpdateTaskInput }; output: TaskRecord }
   'tasks:complete': { input: TaskRef; output: TaskRecord }
   'tasks:reopen': { input: TaskRef; output: TaskRecord }
   'tasks:delete': { input: TaskRef; output: null }
+  /** Paso → estadio (top-level, pending) or estadio → paso (without subtasks). */
+  'tasks:setKind': { input: TaskRef & { kind: TaskKind }; output: TaskRecord }
   'tasks:move': { input: TaskRef & { direction: MoveDirection }; output: TaskRecord[] }
   'tasks:reorder': {
-    input: { projectId: number | null; orderedTaskIds: number[] }
+    /** parentId: the estadio whose subtasks are reordered; null for the top-level list. */
+    input: { projectId: number | null; parentId: number | null; orderedTaskIds: number[] }
     output: TaskRecord[]
   }
   'tasks:plan': { input: TaskRef & { day: string | null }; output: TaskRecord }
@@ -98,11 +106,14 @@ export const IPC_CHANNEL_LIST = [
   'projects:setStatus',
   'projects:deletionSummary',
   'projects:delete',
+  'projects:stageSources',
+  'projects:copyStages',
   'tasks:create',
   'tasks:update',
   'tasks:complete',
   'tasks:reopen',
   'tasks:delete',
+  'tasks:setKind',
   'tasks:move',
   'tasks:reorder',
   'tasks:plan',
