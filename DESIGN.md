@@ -147,10 +147,12 @@ Una tabla real (`<table>`) por tipo: Proyecto, Próxima acción, Fecha y Tareas 
 - Sin próxima acción: "Sin próxima acción" en `--warning`, con el botón "Agregar".
 - Fecha vencida: "Venció hace 3 días", no solo color.
 - Filtro Activos, Pausados, Terminados.
-- "Nuevo proyecto" pide solo nombre y tipo. En estudio también "Para qué".
+- Continuo: en Fecha dice "Continuo" y en Tareas, "3 pendientes" en vez de "2 de 7".
+- "Nuevo proyecto" pide nombre, tipo y duración (Con final o Continuo; por defecto, Con final). En estudio también "Para qué".
 
 ### Detalle de proyecto
 
+<<<<<<< HEAD
 - Arriba: volver, nombre editable en el lugar, tipo, fecha y menú con Pausar, Terminar y Borrar.
 - **Campo "Agregar tarea" siempre visible** al comienzo de la lista, con la elección "Paso" o "Estadio" al lado. `Enter` agrega y deja el cursor listo para otra.
 - La próxima acción lleva la etiqueta "Próxima": un paso, o la primera subtarea pendiente de un estadio.
@@ -158,6 +160,12 @@ Una tabla real (`<table>`) por tipo: Proyecto, Próxima acción, Fecha y Tareas 
 - Un paso se convierte en estadio desde su fila, y un estadio vacío vuelve a paso.
 - **Copiar estadios de…** en el menú del proyecto, y como botón en un proyecto vacío: se elige otro proyecto y se agregan sus estadios al final, con sus subtareas pendientes.
 - Reordenar arrastrando y también con `Alt+↑` y `Alt+↓`. Una subtarea se mueve solo dentro de su estadio.
+=======
+- Arriba: volver, nombre editable en el lugar, tipo, fecha y menú con Pausar, Terminar, Pasar a proyecto continuo (o con final) y Borrar. Un continuo muestra "Duración: Continuo" en lugar de la fecha.
+- **Campo "Agregar tarea" siempre visible** al comienzo de la lista. `Enter` agrega y deja el cursor listo para otra.
+- La primera pendiente lleva la etiqueta "Próxima".
+- Reordenar arrastrando y también con `Alt+↑` y `Alt+↓`.
+>>>>>>> 55ccdc4024f719e0494596ec75a76d83788e5dca
 - Terminadas al final, plegadas: "2 terminadas".
 - Notas a la derecha, con guardado automático.
 

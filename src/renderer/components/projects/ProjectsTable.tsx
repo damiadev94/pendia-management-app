@@ -1,4 +1,5 @@
 import { describeDueDate, formatShortDay } from '@shared/dates'
+import { plural } from '@shared/format'
 import type { ProjectSummary } from '@shared/types'
 import { Button } from '@renderer/components/ui/button'
 import { useToday } from '@renderer/lib/today'
@@ -87,7 +88,9 @@ export function ProjectsTable({
                 )}
               </td>
               <td className="py-2 pr-4">
-                {due ? (
+                {project.ongoing ? (
+                  'Continuo'
+                ) : due ? (
                   <span
                     className={due.overdue ? 'font-medium text-warning' : undefined}
                     title={project.dueDate ? formatShortDay(project.dueDate) : undefined}
@@ -101,6 +104,9 @@ export function ProjectsTable({
               <td className="py-2 text-right tabular-nums">
                 {project.totalTaskCount === 0 ? (
                   <span className="text-muted-foreground">Sin tareas</span>
+                ) : project.ongoing ? (
+                  // Without an end, "2 de 7" would suggest progress that does not exist.
+                  plural(project.totalTaskCount - project.doneTaskCount, 'pendiente', 'pendientes')
                 ) : (
                   `${project.doneTaskCount} de ${project.totalTaskCount}`
                 )}

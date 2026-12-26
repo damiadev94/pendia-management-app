@@ -53,7 +53,11 @@ Flujo único: pantalla → `window.api` → `ipc.ts` → servicio → base.
 - **R6.** Capturar nunca falla ni pregunta. Se guarda el texto original en `inbox` y se ordena después.
 - **R7.** Si lo planificado supera `dailyCapacityMinutes`, la barra de Hoy lo muestra. No bloquea.
 - **R8.** Una tarea planificada y no hecha aparece al día siguiente como pendiente de decidir: hoy, otro día o borrar. No se mueve sola.
+<<<<<<< HEAD
 - **R9.** Una tarea es `paso` o `estadio`. El paso se hace; el estadio agrupa subtareas (pasos) de un solo nivel, siempre dentro de un proyecto. El estadio no se planifica, no se prioriza ni tiene duración propia, y se termina solo cuando están hechas todas sus subtareas: reabrir o agregar una lo vuelve a pendiente. Para R3, un estadio cuenta por su primera subtarea pendiente; uno vacío se salta y se avisa. Un paso de primer nivel se convierte en estadio, y un estadio vacío vuelve a paso. Los estadios se copian de otro proyecto con sus subtareas, todas pendientes.
+=======
+- **R9.** Un proyecto continuo (`ongoing`) no tiene cierre: nunca lleva `dueDate` y no muestra avance "2 de 7", solo pendientes. Cada entrega es una tarea. Pasar un proyecto a continuo borra su fecha y se puede deshacer. R4 también vale para los continuos.
+>>>>>>> 55ccdc4024f719e0494596ec75a76d83788e5dca
 
 ## Captura
 
@@ -76,6 +80,8 @@ Atajo global `Ctrl+Alt+Espacio`, configurable. No usar `Ctrl+Espacio`: pisa el a
 - Nunca poner la base activa en Drive, OneDrive o Dropbox. Las copias sí.
 - Una sola ventana de la app a la vez: `app.requestSingleInstanceLock()`.
 - Las migraciones ya usadas no se editan: se agrega otra.
+- **Ninguna migración puede recrear una tabla.** Con `foreign_keys = ON`, el `DROP TABLE` que genera Drizzle borra también las filas hijas: recrear `projects` borraría todas las tareas. Agregar columnas con valor por defecto y sin `CHECK`; la regla va en el servicio. Hay un test que lo controla.
+- Actualizar es copiar el `.exe` nuevo junto a `datos/`. No cambiar el nombre `organizador.db`, la carpeta `datos/` ni `appId`.
 
 ## Seguridad de Electron
 

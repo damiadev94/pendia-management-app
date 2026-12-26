@@ -95,6 +95,7 @@ export function ProjectScreen({
             autoFocus={focusAddTask || hasNoTasks}
           />
           {pendingTasks.length === 0 ? (
+<<<<<<< HEAD
             <div className="mt-6 grid justify-items-start gap-3">
               <p className="text-section">
                 {hasNoTasks ? '¿Cuál es el primer paso?' : 'No quedan tareas pendientes.'}
@@ -109,6 +110,15 @@ export function ProjectScreen({
                 </Button>
               )}
             </div>
+=======
+            <p className="mt-6 text-section">
+              {hasNoTasks
+                ? '¿Cuál es el primer paso?'
+                : project.ongoing
+                  ? 'Todo hecho. ¿Cuál es la próxima?'
+                  : 'No quedan tareas pendientes.'}
+            </p>
+>>>>>>> 55ccdc4024f719e0494596ec75a76d83788e5dca
           ) : (
             <TaskList
               projectId={project.id}

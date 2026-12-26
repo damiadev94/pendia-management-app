@@ -5,6 +5,7 @@ export type DomainErrorCode =
   | 'NOT_FOUND'
   | 'TOP_LIMIT_REACHED'
   | 'PURPOSE_REQUIRED'
+  | 'ONGOING_HAS_NO_DATE'
   | 'TASK_ALREADY_DONE'
   | 'STALE_ORDER'
   | 'INBOX_ALREADY_SORTED'

@@ -1,0 +1,1 @@
+ALTER TABLE `projects` ADD `ongoing` integer DEFAULT false NOT NULL;

@@ -33,12 +33,13 @@ export const projectTypeSchema = z.enum(PROJECT_TYPES)
 export const projectStatusSchema = z.enum(PROJECT_STATUS)
 export const taskKindSchema = z.enum(TASK_KINDS)
 
-/** "Nuevo proyecto" asks only for name and type; study projects also need "Para qué". */
+/** "Nuevo proyecto" asks for name, type and whether it ends; study projects also need "Para qué". */
 export const createProjectSchema = z
   .object({
     type: projectTypeSchema,
     name: projectNameSchema,
-    purpose: purposeSchema.optional()
+    purpose: purposeSchema.optional(),
+    ongoing: z.boolean().optional()
   })
   .refine((input) => input.type !== 'estudio' || (input.purpose ?? '').length > 0, {
     path: ['purpose'],

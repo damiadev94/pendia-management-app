@@ -132,6 +132,7 @@ export function createProject(db: AppDatabase, input: CreateProjectInput): Proje
     .values({
       type: input.type,
       name: input.name,
+      ongoing: input.ongoing ?? false,
       purpose: input.purpose && input.purpose.length > 0 ? input.purpose : null
     })
     .returning()
@@ -149,6 +150,9 @@ export function updateProject(
       changes.purpose !== undefined && (changes.purpose === null || changes.purpose === '')
     if (project.type === 'estudio' && clearsPurpose) {
       throw new DomainError('PURPOSE_REQUIRED', 'En estudio, escribí para qué')
+    }
+    if (project.ongoing && changes.dueDate) {
+      throw new DomainError('ONGOING_HAS_NO_DATE', 'Un proyecto continuo no lleva fecha de cierre')
     }
     if (Object.keys(changes).length === 0) return project
 
@@ -170,6 +174,22 @@ export function setProjectStatus(
   const updated = db
     .update(projects)
     .set({ status })
+    .where(eq(projects.id, projectId))
+    .returning()
+    .get()
+  if (!updated) throw projectNotFound(projectId)
+  return updated
+}
+
+/** Rule R9: an ongoing project has no end, so becoming one clears its due date. Tasks stay. */
+export function setProjectOngoing(
+  db: AppDatabase,
+  projectId: number,
+  ongoing: boolean
+): ProjectRecord {
+  const updated = db
+    .update(projects)
+    .set(ongoing ? { ongoing, dueDate: null } : { ongoing })
     .where(eq(projects.id, projectId))
     .returning()
     .get()

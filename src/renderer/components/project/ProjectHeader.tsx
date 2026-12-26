@@ -40,6 +40,7 @@ export function ProjectHeader({
   const today = useToday()
   const update = useWrite('projects:update')
   const setStatus = useWrite('projects:setStatus')
+  const setOngoing = useWrite('projects:setOngoing')
   const [deleteOpen, setDeleteOpen] = useState(false)
   const menuTriggerRef = useRef<HTMLButtonElement>(null)
   const nameRef = useRef<HTMLHeadingElement>(null)
@@ -87,8 +88,17 @@ export function ProjectHeader({
                 Terminar
               </DropdownMenuItem>
             )}
+<<<<<<< HEAD
             <DropdownMenuItem onSelect={() => onCopyStages(menuTriggerRef.current)}>
               Copiar estadios de…
+=======
+            <DropdownMenuItem
+              onSelect={() =>
+                setOngoing.mutate({ projectId: project.id, ongoing: !project.ongoing })
+              }
+            >
+              {project.ongoing ? 'Pasar a proyecto con final' : 'Pasar a proyecto continuo'}
+>>>>>>> 55ccdc4024f719e0494596ec75a76d83788e5dca
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem destructive onSelect={() => setDeleteOpen(true)}>
@@ -111,28 +121,35 @@ export function ProjectHeader({
             <dd className="font-medium">{PROJECT_STATUS_LABEL[project.status]}</dd>
           </div>
         )}
-        <div className="flex items-center gap-2">
-          <dt>
-            <label htmlFor="project-due-date" className="text-muted-foreground">
-              Fecha
-            </label>
-          </dt>
-          <dd className="flex items-center gap-3">
-            <input
-              id="project-due-date"
-              type="date"
-              value={project.dueDate ?? ''}
-              onChange={(event) =>
-                update.mutate({
-                  projectId: project.id,
-                  changes: { dueDate: event.target.value === '' ? null : event.target.value }
-                })
-              }
-              className={cn(fieldClassName, 'h-control w-auto')}
-            />
-            {due?.overdue && <span className="font-medium text-warning">{due.text}</span>}
-          </dd>
-        </div>
+        {project.ongoing ? (
+          <div className="flex items-center gap-2">
+            <dt className="text-muted-foreground">Duración</dt>
+            <dd>Continuo</dd>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            <dt>
+              <label htmlFor="project-due-date" className="text-muted-foreground">
+                Fecha
+              </label>
+            </dt>
+            <dd className="flex items-center gap-3">
+              <input
+                id="project-due-date"
+                type="date"
+                value={project.dueDate ?? ''}
+                onChange={(event) =>
+                  update.mutate({
+                    projectId: project.id,
+                    changes: { dueDate: event.target.value === '' ? null : event.target.value }
+                  })
+                }
+                className={cn(fieldClassName, 'h-control w-auto')}
+              />
+              {due?.overdue && <span className="font-medium text-warning">{due.text}</span>}
+            </dd>
+          </div>
+        )}
         {project.purpose && (
           <div className="flex items-center gap-2">
             <dt className="text-muted-foreground">Para qué</dt>

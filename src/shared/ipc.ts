@@ -56,6 +56,7 @@ export interface IpcContract {
     output: ProjectRecord
   }
   'projects:setStatus': { input: ProjectRef & { status: ProjectStatus }; output: ProjectRecord }
+  'projects:setOngoing': { input: ProjectRef & { ongoing: boolean }; output: ProjectRecord }
   'projects:deletionSummary': { input: ProjectRef; output: { taskCount: number } }
   'projects:delete': { input: ProjectRef; output: { deletedTaskCount: number } }
   /** Other projects with estadios, to copy them into this one. */
@@ -104,6 +105,7 @@ export const IPC_CHANNEL_LIST = [
   'projects:create',
   'projects:update',
   'projects:setStatus',
+  'projects:setOngoing',
   'projects:deletionSummary',
   'projects:delete',
   'projects:stageSources',
