@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { MAX_TOP_TASKS_PER_DAY } from '@shared/domain'
-import { formatShortDay } from '@shared/dates'
+import { formatLongDay } from '@shared/dates'
+import { formatDuration, plural } from '@shared/format'
 import type { TodayTask } from '@shared/types'
 import { CaptureBox } from '@renderer/components/capture/CaptureBox'
 import { EmptyState } from '@renderer/components/EmptyState'
@@ -53,23 +54,32 @@ export function HoyScreen({ onNavigate }: { onNavigate: Navigate }): React.JSX.E
   // DESIGN.md order: capture, the day with its planned hours, then the lists.
   // A real element, not a fragment: React unwraps a lone fragment, which would remount the
   // title (and drop its focus) when the data arrives.
+  const plannedCount = view ? view.top.length + view.others.length : 0
   const header = (
-    <div>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 ref={titleRef} tabIndex={-1} className="text-screen-title font-semibold">
-          Hoy
-        </h1>
+    <div className="hero">
+      <div className="hero-bar flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 ref={titleRef} tabIndex={-1} className="hero-title">
+            Hoy
+          </h1>
+          <p className="hero-date">{formatLongDay(today)}</p>
+          {view && plannedCount > 0 && (
+            <p className="hero-summary">
+              {plural(plannedCount, 'tarea', 'tareas')}
+              {view.load.plannedMinutes > 0 && `, ${formatDuration(view.load.plannedMinutes)}`}
+            </p>
+          )}
+        </div>
         <div className="flex flex-wrap gap-2">
           <InboxSheet open={inboxOpen} onOpenChange={setInboxOpen} />
-          <ChooseTasksSheet day={today} />
+          <ChooseTasksSheet day={today} primary />
         </div>
       </div>
-      <div className="mt-6">
+      <div className="mt-5">
         <CaptureBox today={today} onOpenInbox={() => setInboxOpen(true)} />
       </div>
     </div>
   )
-  const dayTitle = <p className="text-section font-semibold">{formatShortDay(today)}</p>
 
   if (!view) return <section aria-label="Hoy">{header}</section>
 
@@ -94,24 +104,27 @@ export function HoyScreen({ onNavigate }: { onNavigate: Navigate }): React.JSX.E
     <section aria-label="Hoy" className="@container">
       {header}
 
-      <div className="mt-8 grid items-start gap-10 @3xl:grid-cols-[minmax(0,1fr)_16rem]">
-        <div className="grid min-w-0 gap-8">
-          <div className="grid gap-2">
-            {dayTitle}
-            {plannedToday.length > 0 && <LoadBar load={view.load} />}
-          </div>
+      <div className="mt-[var(--stack-gap)] grid items-start gap-[var(--stack-gap)] @3xl:grid-cols-[minmax(0,1fr)_17rem]">
+        <div className="grid min-w-0 gap-[var(--stack-gap)]">
+          {plannedToday.length > 0 && (
+            <div className="card">
+              <LoadBar load={view.load} />
+            </div>
+          )}
 
           {plannedToday.length === 0 && view.leftover.length === 0 && (
-            <EmptyState
-              message="Todavía no elegiste nada para hoy."
-              action={<ChooseTasksSheet day={today} />}
-            />
+            <div className="card">
+              <EmptyState
+                message="Todavía no elegiste nada para hoy."
+                action={<ChooseTasksSheet day={today} />}
+              />
+            </div>
           )}
           {allDone && <p className="text-section font-medium">Listo por hoy.</p>}
 
           {view.top.length > 0 && (
-            <section aria-labelledby="top-title">
-              <h2 id="top-title" className="mb-2 text-section font-semibold">
+            <section aria-labelledby="top-title" className="card">
+              <h2 id="top-title" className="card-title mb-2">
                 Las tres de hoy
               </h2>
               <ul id="today-top" className="border-t border-border">
@@ -142,9 +155,9 @@ export function HoyScreen({ onNavigate }: { onNavigate: Navigate }): React.JSX.E
           )}
 
           {view.others.length > 0 && (
-            <section aria-labelledby="others-title">
+            <section aria-labelledby="others-title" className="card">
               <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-                <h2 id="others-title" className="text-section font-semibold">
+                <h2 id="others-title" className="card-title">
                   Si queda tiempo
                 </h2>
                 {topIsFull && (
@@ -186,8 +199,8 @@ export function HoyScreen({ onNavigate }: { onNavigate: Navigate }): React.JSX.E
           )}
 
           {view.leftover.length > 0 && (
-            <section aria-labelledby="leftover-title">
-              <h2 id="leftover-title" className="mb-1 text-section font-semibold">
+            <section aria-labelledby="leftover-title" className="card">
+              <h2 id="leftover-title" className="card-title mb-2">
                 Quedó de antes
               </h2>
               <p className="mb-2 text-secondary text-muted-foreground">

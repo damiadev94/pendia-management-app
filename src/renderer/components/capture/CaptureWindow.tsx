@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { callApi } from '@renderer/lib/api'
+import { useTheme } from '@renderer/lib/theme'
 import { useToday } from '@renderer/lib/today'
 import { useProjects } from '@renderer/queries/projects'
 import { CaptureField } from './CaptureField'
 
 /** The small window the global shortcut opens. Enter saves and closes; Esc closes and keeps the text. */
 export function CaptureWindow(): React.JSX.Element {
+  useTheme()
   const today = useToday()
   const { data: projects = [] } = useProjects('activo')
   const [text, setText] = useState('')

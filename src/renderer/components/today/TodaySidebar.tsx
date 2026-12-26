@@ -16,10 +16,10 @@ export function TodaySidebar({ view, onNavigate }: TodaySidebarProps): React.JSX
   const linkClass = 'rounded-[2px] text-left text-ring underline underline-offset-4 break-words'
 
   return (
-    <aside aria-label="Para tener en cuenta" className="grid gap-8">
+    <aside aria-label="Para tener en cuenta" className="grid gap-[var(--stack-gap)]">
       {dueSoon.length > 0 && (
-        <section aria-labelledby="due-soon-title">
-          <h2 id="due-soon-title" className="mb-2 text-section font-semibold">
+        <section aria-labelledby="due-soon-title" className="card">
+          <h2 id="due-soon-title" className="card-title mb-3">
             Vence pronto
           </h2>
           <ul className="grid gap-3">
@@ -58,8 +58,8 @@ export function TodaySidebar({ view, onNavigate }: TodaySidebarProps): React.JSX
       )}
 
       {missingNextAction.length > 0 && (
-        <section aria-labelledby="missing-next-title">
-          <h2 id="missing-next-title" className="mb-2 text-section font-semibold">
+        <section aria-labelledby="missing-next-title" className="card">
+          <h2 id="missing-next-title" className="card-title mb-3">
             Sin próxima acción
           </h2>
           <ul className="grid gap-2">

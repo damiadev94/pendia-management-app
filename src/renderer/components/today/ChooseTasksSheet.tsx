@@ -14,7 +14,13 @@ import { useWrite } from '@renderer/queries/projects'
 import { useTodayCandidates } from '@renderer/queries/today'
 
 /** "Elegir tareas": the next action of each project, one button each to bring it to today. */
-export function ChooseTasksSheet({ day }: { day: string }): React.JSX.Element {
+export function ChooseTasksSheet({
+  day,
+  primary = false
+}: {
+  day: string
+  primary?: boolean
+}): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const { data: candidates } = useTodayCandidates(day, open)
   const plan = useWrite('tasks:plan')
@@ -39,7 +45,7 @@ export function ChooseTasksSheet({ day }: { day: string }): React.JSX.Element {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button>Elegir tareas</Button>
+        <Button variant={primary ? 'primary' : 'secondary'}>Elegir tareas</Button>
       </DialogTrigger>
       <SheetContent>
         <div className="grid gap-1 pr-8">
@@ -66,7 +72,7 @@ export function ChooseTasksSheet({ day }: { day: string }): React.JSX.Element {
                         <span
                           aria-hidden
                           className={cn(
-                            'size-2 rounded-[2px]',
+                            'size-2 rounded-[var(--radius-swatch)]',
                             PROJECT_TYPE_SWATCH[task.project.type]
                           )}
                         />

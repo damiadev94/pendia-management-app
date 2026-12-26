@@ -34,7 +34,7 @@ export function CaptureBox({ today, onOpenInbox }: CaptureBoxProps): React.JSX.E
   }
 
   return (
-    <section aria-label="Captura" className="rounded-[var(--radius)] bg-surface p-4">
+    <section aria-label="Captura" className="capture-panel">
       <CaptureField
         value={text}
         onChange={(value) => {
@@ -46,40 +46,40 @@ export function CaptureBox({ today, onOpenInbox }: CaptureBoxProps): React.JSX.E
         projects={projects}
         inputRef={inputRef}
         label="Anotá lo que sea. Después lo ordenás en la bandeja."
-        footer={
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            {/* Announced when it changes; the counter makes each save a new message. */}
-            <p role="status" className="min-h-control flex items-center gap-2">
-              {capture.isError ? (
-                <span className="font-medium text-destructive">
-                  No se guardó: {capture.error.message} El texto sigue en el campo.
-                </span>
-              ) : (
-                savedCount > 0 && (
-                  <>
-                    <span key={savedCount}>Guardado en la bandeja.</span>
-                    <Button variant="ghost" onClick={onOpenInbox}>
-                      Ordenar
-                    </Button>
-                  </>
-                )
-              )}
+        helpAside={
+          shortcut && (
+            <p className="flex items-center gap-1 text-secondary text-muted-foreground">
+              {shortcut.registered
+                ? `Desde otro programa: ${formatShortcut(shortcut.accelerator)}`
+                : 'El atajo para capturar no funciona.'}
+              <ShortcutDialog
+                trigger={
+                  <Button variant="ghost" className="-mr-4 text-secondary">
+                    Cambiar atajo
+                  </Button>
+                }
+              />
             </p>
-            {shortcut && (
-              <p className="flex items-center gap-1 text-secondary text-muted-foreground">
-                {shortcut.registered
-                  ? `Desde otro programa: ${formatShortcut(shortcut.accelerator)}`
-                  : 'El atajo para capturar no funciona.'}
-                <ShortcutDialog
-                  trigger={
-                    <Button variant="ghost" className="text-secondary">
-                      Cambiar atajo
-                    </Button>
-                  }
-                />
-              </p>
+          )
+        }
+        footer={
+          // Always in the page, so it is announced; the counter makes each save a new message.
+          <p role="status" className="flex items-center gap-2">
+            {capture.isError ? (
+              <span className="font-medium text-destructive">
+                No se guardó: {capture.error.message} El texto sigue en el campo.
+              </span>
+            ) : (
+              savedCount > 0 && (
+                <>
+                  <span key={savedCount}>Guardado en la bandeja.</span>
+                  <Button variant="ghost" onClick={onOpenInbox}>
+                    Ordenar
+                  </Button>
+                </>
+              )
             )}
-          </div>
+          </p>
         }
       />
     </section>

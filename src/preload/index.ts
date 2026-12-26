@@ -1,5 +1,13 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { EVENT_CHANNELS, IPC_CHANNEL_LIST, type AppApi, type AppEvents } from '@shared/ipc'
+import { THEMES } from '@shared/domain'
+import {
+  EVENT_CHANNELS,
+  IPC_CHANNEL_LIST,
+  THEME_ARGUMENT,
+  type AppApi,
+  type AppEvents,
+  type StartupValues
+} from '@shared/ipc'
 
 // One concrete function per known channel. ipcRenderer itself is never exposed,
 // and the renderer cannot reach any channel that is not in IPC_CHANNEL_LIST.
@@ -36,5 +44,13 @@ const events: AppEvents = {
   onUndoOffered: subscribeToUndo
 }
 
+const startupTheme = process.argv
+  .find((argument) => argument.startsWith(THEME_ARGUMENT))
+  ?.slice(THEME_ARGUMENT.length)
+const startup: StartupValues = {
+  theme: THEMES.find((theme) => theme === startupTheme) ?? THEMES[0]
+}
+
 contextBridge.exposeInMainWorld('api', Object.freeze(api))
 contextBridge.exposeInMainWorld('events', Object.freeze(events))
+contextBridge.exposeInMainWorld('startup', Object.freeze(startup))

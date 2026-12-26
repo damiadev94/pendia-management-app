@@ -2,12 +2,12 @@ import { join } from 'node:path'
 import { BrowserWindow, globalShortcut, screen } from 'electron'
 import { is } from '@electron-toolkit/utils'
 import { formatShortcut, validateShortcut } from '@shared/accelerator'
-import { EVENT_CHANNELS } from '@shared/ipc'
+import { EVENT_CHANNELS, THEME_ARGUMENT } from '@shared/ipc'
 import type { ShortcutStatus } from '@shared/types'
 import type { AppDatabase } from './db/client'
 import type { CaptureControls } from './ipc'
 import { DomainError } from './services/errors'
-import { getCaptureShortcut, saveCaptureShortcut } from './services/settings'
+import { getCaptureShortcut, getTheme, saveCaptureShortcut } from './services/settings'
 
 // The capture window: small, frameless, created hidden at startup so the global
 // shortcut shows it instantly. Esc hides it and keeps the text; Enter saves (R6).
@@ -36,6 +36,7 @@ export function createCapture(db: AppDatabase, preloadPath: string): Capture {
     title: 'Captura',
     backgroundColor: '#FFFFFF',
     webPreferences: {
+      additionalArguments: [`${THEME_ARGUMENT}${getTheme(db)}`],
       preload: preloadPath,
       contextIsolation: true,
       sandbox: true,

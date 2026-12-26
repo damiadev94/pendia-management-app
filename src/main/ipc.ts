@@ -1,6 +1,7 @@
 import { BrowserWindow, ipcMain } from 'electron'
 import { z } from 'zod'
 import type { AppErrorPayload, IpcResult } from '@shared/errors'
+import type { Theme } from '@shared/domain'
 import type { ShortcutStatus } from '@shared/types'
 import {
   EVENT_CHANNELS,
@@ -22,6 +23,7 @@ import {
   moveDirectionSchema,
   projectStatusSchema,
   taskKindSchema,
+  themeSchema,
   updateProjectSchema,
   updateTaskSchema
 } from '@shared/schemas'
@@ -30,6 +32,7 @@ import { DomainError } from './services/errors'
 import * as inbox from './services/inbox'
 import * as projects from './services/projects'
 import { search } from './services/search'
+import { getTheme, saveTheme } from './services/settings'
 import * as stages from './services/stages'
 import * as tasks from './services/tasks'
 import * as today from './services/today'
@@ -72,6 +75,8 @@ export interface IpcDependencies {
   db: AppDatabase
   getAppInfo: () => AppInfo
   capture: CaptureControls
+  /** Lets the window match the new style (title bar symbols, background). */
+  onThemeChanged: (theme: Theme) => void
 }
 
 // Channels that only read: nothing to tell the other windows.
@@ -86,6 +91,7 @@ const READ_ONLY = new Set<IpcChannel>([
   'today:candidates',
   'inbox:list',
   'shortcut:get',
+  'theme:get',
   'capture:hide',
   'capture:resize',
   'search'
@@ -97,7 +103,7 @@ interface ChannelContext {
 }
 
 export function buildChannels(
-  { db, getAppInfo, capture }: IpcDependencies,
+  { db, getAppInfo, capture, onThemeChanged }: IpcDependencies,
   { undoLast }: ChannelContext = {
     undoLast: () => {
       throw nothingToUndo()
@@ -215,6 +221,15 @@ export function buildChannels(
     'shortcut:set': {
       schema: shortcutSchema,
       handle: ({ accelerator }) => capture.setShortcut(accelerator)
+    },
+    'theme:get': { schema: noInput, handle: () => ({ theme: getTheme(db) }) },
+    'theme:set': {
+      schema: z.object({ theme: themeSchema }),
+      handle: ({ theme }) => {
+        saveTheme(db, theme)
+        onThemeChanged(theme)
+        return { theme }
+      }
     },
     'capture:hide': {
       schema: noInput,
@@ -346,7 +361,8 @@ export function createIpcRunner(dependencies: IpcDependencies): {
     const result = runChannel(channel, name, rawInput)
     const wrote = result.ok && !READ_ONLY.has(name)
     let undoMessage: string | null = null
-    if (wrote && name !== 'undo:last') {
+    // Changing the style touches no data: the last action can still be undone.
+    if (wrote && name !== 'undo:last' && name !== 'theme:set') {
       if (undoable && snapshot && parsed.success && result.ok) {
         undoMessage = undoable.message(parsed.data, result.data)
         last = { snapshot, message: undoMessage }

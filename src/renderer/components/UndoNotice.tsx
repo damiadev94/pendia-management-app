@@ -44,7 +44,7 @@ export function UndoNotice(): React.JSX.Element {
           onMouseLeave={() => setHovered(false)}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          className="pointer-events-auto flex max-w-xl items-center gap-4 rounded-[var(--radius)] border border-input bg-background py-1 pr-1 pl-4"
+          className="pointer-events-auto flex max-w-xl items-center gap-4 rounded-[var(--radius)] border border-input bg-background py-1 shadow-[var(--shadow-overlay)] pr-1 pl-4"
         >
           <p>{notice.message}</p>
           {notice.canUndo && (

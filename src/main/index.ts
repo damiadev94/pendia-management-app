@@ -2,12 +2,16 @@ import { join } from 'node:path'
 import { app, BrowserWindow, dialog, Menu, shell, type WebContents } from 'electron'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 import { formatShortcut } from '@shared/accelerator'
+import type { Theme } from '@shared/domain'
 import type { StartupNotice } from '@shared/ipc'
 import { toLocalDay } from '@shared/dates'
 import { createCapture, type Capture } from './capture'
 import { createDailyBackup, describeBackupError, findLatestDailyBackupDay } from './backup'
 import { openDatabase, type OpenedDatabase } from './db/client'
 import { registerIpc } from './ipc'
+import { THEME_ARGUMENT } from '@shared/ipc'
+import { getTheme } from './services/settings'
+import { titleBarOverlay, windowBackground } from './window-theme'
 import { detectSyncedFolder, resolveAppPaths } from './paths'
 
 const WINDOW_SIZE = { width: 1280, height: 820, minWidth: 960, minHeight: 640 }
@@ -82,6 +86,10 @@ async function startApp(): Promise<void> {
   registerIpc({
     db: database.db,
     capture: captureWindow,
+    onThemeChanged: (theme) => {
+      mainWindow?.setTitleBarOverlay(titleBarOverlay(theme))
+      mainWindow?.setBackgroundColor(windowBackground(theme))
+    },
     getAppInfo: () => ({
       version: app.getVersion(),
       databasePath: paths.databaseFile,
@@ -95,7 +103,7 @@ async function startApp(): Promise<void> {
     optimizer.watchWindowShortcuts(window)
   })
 
-  createMainWindow()
+  createMainWindow(getTheme(database.db))
 }
 
 // Computed on every read: once a new shortcut works, the notice goes away.
@@ -111,13 +119,17 @@ function shortcutNotices(captureWindow: Capture): StartupNotice[] {
   ]
 }
 
-function createMainWindow(): void {
+function createMainWindow(theme: Theme): void {
   mainWindow = new BrowserWindow({
     ...WINDOW_SIZE,
     show: false,
     title: 'Organizador',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: windowBackground(theme),
+    // The page paints the title bar; Windows only draws its three buttons over it.
+    titleBarStyle: 'hidden',
+    titleBarOverlay: titleBarOverlay(theme),
     webPreferences: {
+      additionalArguments: [`${THEME_ARGUMENT}${theme}`],
       preload: PRELOAD_PATH,
       contextIsolation: true,
       sandbox: true,

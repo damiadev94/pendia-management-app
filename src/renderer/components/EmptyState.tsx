@@ -8,7 +8,7 @@ export function EmptyState({
   action?: ReactNode
 }): React.JSX.Element {
   return (
-    <div className="flex flex-col items-start gap-4 py-8">
+    <div className="flex flex-col items-start gap-4 py-4">
       <p className="text-section">{message}</p>
       {action}
     </div>

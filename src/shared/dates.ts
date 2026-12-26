@@ -78,3 +78,33 @@ export function addDays(day: string, days: number): string {
   date.setDate(date.getDate() + days)
   return toLocalDay(date)
 }
+
+const LONG_WEEKDAYS = [
+  'Domingo',
+  'Lunes',
+  'Martes',
+  'Miércoles',
+  'Jueves',
+  'Viernes',
+  'Sábado'
+] as const
+const LONG_MONTHS = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre'
+] as const
+
+/** Long Spanish label, e.g. "Sábado 26 de diciembre". */
+export function formatLongDay(day: string): string {
+  const date = parseLocalDay(day)
+  return `${LONG_WEEKDAYS[date.getDay()]} ${date.getDate()} de ${LONG_MONTHS[date.getMonth()]}`
+}

@@ -25,6 +25,8 @@ interface CaptureFieldProps {
   large?: boolean
   /** The "@" list takes room instead of floating over what follows (the capture window grows). */
   listInFlow?: boolean
+  /** On the same line as the help, at the right. */
+  helpAside?: ReactNode
   /** Shown under the field, after the help, e.g. an error. */
   footer?: ReactNode
 }
@@ -47,6 +49,7 @@ export function CaptureField({
   labelHidden = false,
   large = false,
   listInFlow = false,
+  helpAside,
   footer
 }: CaptureFieldProps): React.JSX.Element {
   const id = useId()
@@ -180,9 +183,12 @@ export function CaptureField({
       <p id={`${id}-understood`} hidden={understood === null} className="text-secondary">
         {understood}
       </p>
-      <p id={`${id}-help`} className="text-secondary text-muted-foreground">
-        {HELP}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-x-4">
+        <p id={`${id}-help`} className="text-secondary text-muted-foreground">
+          {HELP}
+        </p>
+        {helpAside}
+      </div>
       {footer}
     </div>
   )

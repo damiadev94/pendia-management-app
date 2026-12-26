@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 
+/* Clásico: líneas y fondo liso. Es la base; los otros estilos cambian solo lo que difiere. */
 :root {
   /* Superficies */
   --background: #ffffff;
@@ -28,7 +29,153 @@
   --estudio: #0e6f67;
   --plata: #a34e07;
 
-  --radius: 6px;
+  /* Forma */
+  --radius: 6px; /* controles */
+  --radius-panel: 6px; /* diálogos y paneles */
+  --radius-card: 0;
+  --radius-check: 4px;
+  --radius-swatch: 2px;
+
+  /* Tarjetas y profundidad */
+  --canvas: var(--background);
+  --card: transparent;
+  --card-padding: 0;
+  --card-title-size: 1rem;
+  --card-title-line: 1.375rem;
+  --stack-gap: 2rem;
+  --shadow-card: none;
+  --shadow-control: none;
+  --shadow-overlay: none;
+  --primary-image: none;
+  --nav-line: var(--border);
+
+  /* Cabecera de Hoy */
+  --hero: transparent;
+  --hero-padding: 0;
+  --hero-radius: 0;
+  --hero-foreground: var(--foreground);
+  --hero-muted: var(--muted-foreground);
+  --hero-ring: var(--ring);
+  --hero-shadow: none;
+  --hero-title-size: 1.875rem;
+  --hero-title-line: 2.1875rem;
+  --hero-date-size: 0.9375rem;
+  --hero-date-line: 1.375rem;
+  --hero-date-weight: 400;
+  --capture-background: var(--surface);
+  --capture-radius: var(--radius);
+  --capture-shadow: none;
+
+  /* Alto de la barra de título: lo da Windows y sigue el zoom. */
+  --title-bar: env(titlebar-area-height, 2.5rem);
+}
+
+/* Suave: fondo con un degradado muy claro y tarjetas blancas que flotan. */
+:root[data-theme='suave'] {
+  --surface: #eef4fa;
+  --sidebar: rgb(255 255 255 / 45%);
+  --foreground: #17212b;
+  --muted-foreground: #4a5663;
+  --done: #647080;
+  --border: #e0e7ee;
+  --input: #76828f;
+  --primary: #1b62c4;
+  --ring: #1b62c4;
+  --trabajo: #2f6bdb;
+  --propio: #8b4fd9;
+  --estudio: #0e8f80;
+
+  --radius: 10px;
+  --radius-panel: 18px;
+  --radius-card: 18px;
+  --radius-check: 7px;
+  --radius-swatch: 999px;
+
+  --canvas:
+    radial-gradient(60rem 40rem at 100% 100%, #fde9de 0%, transparent 65%),
+    radial-gradient(50rem 36rem at 62% -8%, #d6f5ec 0%, transparent 70%),
+    radial-gradient(46rem 40rem at 8% 100%, #ddf4ee 0%, transparent 70%),
+    linear-gradient(120deg, #dbe8fd 0%, #e4f1fc 55%, #e8f6f3 100%);
+  --card: var(--background);
+  --card-padding: 1.5rem;
+  --card-title-size: 1.25rem;
+  --card-title-line: 1.625rem;
+  --stack-gap: 1.25rem;
+  --shadow-card: 0 1px 2px rgb(32 74 120 / 6%), 0 12px 32px -8px rgb(32 74 120 / 16%);
+  --shadow-control: 0 1px 2px rgb(32 74 120 / 10%), 0 4px 12px -2px rgb(32 74 120 / 14%);
+  --shadow-overlay: 0 8px 20px rgb(32 74 120 / 12%), 0 28px 64px -12px rgb(32 74 120 / 30%);
+  --primary-image: linear-gradient(120deg, #0a7a6c 0%, #1b62c4 100%);
+  --nav-line: transparent;
+
+  --hero-title-size: 2.25rem;
+  --hero-title-line: 2.625rem;
+  --hero-date-size: 1.0625rem;
+  --hero-date-line: 1.5rem;
+  --capture-background: var(--background);
+  --capture-radius: 18px;
+  --capture-shadow: var(--shadow-card);
+}
+
+/* Vivo: todo neutro, salvo la cabecera de Hoy, que concentra el color. */
+:root[data-theme='vivo'] {
+  --surface: #f1f2f6;
+  --sidebar: transparent;
+  --foreground: #14151a;
+  --muted-foreground: #565c68;
+  --done: #69707d;
+  --border: #e6e8ed;
+  --input: #7b828e;
+  --primary: #14151a;
+  --ring: #5b34d6;
+  --trabajo: #2f6bea;
+  --propio: #7a3ff0;
+  --estudio: #0f9079;
+
+  --radius: 12px;
+  --radius-panel: 20px;
+  --radius-card: 20px;
+  --radius-check: 7px;
+  --radius-swatch: 999px;
+
+  --canvas: #f4f5f8;
+  --card: var(--background);
+  --card-padding: 1.5rem;
+  --card-title-size: 1.25rem;
+  --card-title-line: 1.625rem;
+  --stack-gap: 1.25rem;
+  --shadow-card: 0 1px 2px rgb(20 21 26 / 5%), 0 12px 28px -10px rgb(20 21 26 / 14%);
+  --shadow-control: 0 1px 2px rgb(20 21 26 / 8%), 0 4px 12px -3px rgb(20 21 26 / 16%);
+  --shadow-overlay: 0 8px 20px rgb(20 21 26 / 10%), 0 28px 64px -12px rgb(20 21 26 / 30%);
+  --nav-line: transparent;
+
+  /* El texto blanco va a la izquierda, sobre el violeta: ahí el contraste supera 4,5. */
+  --hero:
+    radial-gradient(
+      ellipse 62% 150% at 100% 0% in oklab,
+      #ff8a3d 0%,
+      rgb(255 120 70 / 82%) 28%,
+      rgb(246 90 110 / 40%) 58%,
+      rgb(240 70 140 / 0%) 100%
+    ),
+    radial-gradient(
+      ellipse 48% 90% at 82% 112% in oklab,
+      rgb(236 47 134 / 90%) 0%,
+      rgb(236 47 134 / 0%) 100%
+    ),
+    linear-gradient(100deg in oklab, #5529d9 0%, #6a30e0 42%, #a233c4 74%, #e2508a 100%);
+  --hero-padding: 1.75rem;
+  --hero-radius: 24px;
+  --hero-foreground: #ffffff;
+  --hero-muted: #ffffff;
+  --hero-ring: #14151a;
+  --hero-shadow: 0 18px 40px -16px rgb(111 51 230 / 45%);
+  --hero-title-size: 1rem;
+  --hero-title-line: 1.375rem;
+  --hero-date-size: 2.25rem;
+  --hero-date-line: 2.625rem;
+  --hero-date-weight: 600;
+  --capture-background: var(--background);
+  --capture-radius: 16px;
 }
 
 @theme inline {

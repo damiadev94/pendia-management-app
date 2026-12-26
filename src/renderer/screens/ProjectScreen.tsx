@@ -84,8 +84,8 @@ export function ProjectScreen({
         returnFocusTo={copyReturnFocus}
       />
 
-      <div className="mt-8 grid items-start gap-8 @3xl:grid-cols-[minmax(0,1fr)_18rem]">
-        <section aria-labelledby="tasks-title" className="min-w-0">
+      <div className="mt-[var(--stack-gap)] grid items-start gap-[var(--stack-gap)] @3xl:grid-cols-[minmax(0,1fr)_18rem]">
+        <section aria-labelledby="tasks-title" className="card min-w-0">
           <h2 id="tasks-title" className="sr-only">
             Tareas
           </h2>

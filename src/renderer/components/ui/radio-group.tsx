@@ -28,11 +28,11 @@ export function SegmentedRadio<Value extends string>({
   return (
     <fieldset>
       <legend className={cn('mb-2 font-medium', hideLegend && 'sr-only')}>{legend}</legend>
-      <div className="inline-flex flex-wrap rounded-[var(--radius)] border border-input">
+      <div className="inline-flex flex-wrap rounded-[var(--radius)] border border-input bg-background">
         {options.map((option) => (
           <label
             key={option.value}
-            className="relative flex h-control cursor-default items-center px-4 select-none not-last:border-r not-last:border-input has-[:checked]:bg-primary has-[:checked]:font-medium has-[:checked]:text-primary-foreground has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring"
+            className="relative flex h-control cursor-default items-center px-4 select-none not-last:border-r not-last:border-input first:rounded-l-[calc(var(--radius)-1px)] last:rounded-r-[calc(var(--radius)-1px)] has-[:checked]:bg-primary has-[:checked]:font-medium has-[:checked]:text-primary-foreground has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring"
           >
             <input
               type="radio"

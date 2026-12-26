@@ -53,8 +53,8 @@ export function ProjectNotes({
   }
 
   return (
-    <section aria-labelledby="notes-title" className="grid gap-2">
-      <h2 id="notes-title" className="text-section font-semibold">
+    <section aria-labelledby="notes-title" className="card grid gap-2">
+      <h2 id="notes-title" className="card-title">
         <label htmlFor="project-notes">Notas</label>
       </h2>
       <Textarea

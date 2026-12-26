@@ -1,4 +1,4 @@
-import { useId, useState, type RefObject } from 'react'
+import { useId, useRef, useState, type RefObject } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@renderer/components/ui/button'
 import {
@@ -39,10 +39,12 @@ export function CopyStagesDialog({
   })
   const copy = useWrite('projects:copyStages', { inlineError: true })
   const [chosen, setChosen] = useState<number | null>(null)
+  const copied = useRef(false)
   const id = useId()
   const selected = chosen ?? sources.data?.[0]?.id ?? null
 
   function handleOpenChange(next: boolean): void {
+    if (next) copied.current = false
     if (!next) {
       setChosen(null)
       copy.reset()
@@ -55,9 +57,10 @@ export function CopyStagesDialog({
       <DialogContent
         onCloseAutoFocus={(event) => {
           event.preventDefault()
-          // The empty-project button disappears once there are estadios: go to "Agregar tarea".
+          // After copying go to "Agregar tarea": the empty-project button that opened this is
+          // about to disappear and would take the focus with it.
           const target = returnFocusTo.current
-          if (target?.isConnected) target.focus()
+          if (!copied.current && target?.isConnected) target.focus()
           else document.getElementById('add-task')?.focus()
         }}
       >
@@ -124,7 +127,12 @@ export function CopyStagesDialog({
               if (selected === null) return
               copy.mutate(
                 { projectId, sourceProjectId: selected },
-                { onSuccess: () => handleOpenChange(false) }
+                {
+                  onSuccess: () => {
+                    copied.current = true
+                    handleOpenChange(false)
+                  }
+                }
               )
             }}
           >

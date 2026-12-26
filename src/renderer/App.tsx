@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AppNav, type Screen } from './components/AppNav'
 import { Notices } from './components/Notices'
+import { TitleBar } from './components/TitleBar'
 import { SearchDialog } from './components/SearchDialog'
 import { UndoNotice } from './components/UndoNotice'
 import { isEditableTarget, requestUndo } from './lib/undo'
@@ -42,24 +43,27 @@ export function App(): React.JSX.Element {
   const currentSection: Screen = route.screen === 'hoy' ? 'hoy' : 'proyectos'
 
   return (
-    <div className="flex h-full flex-col nav:flex-row">
-      <AppNav current={currentSection} onNavigate={(screen) => setRoute({ screen })} />
-      <main className="min-w-0 flex-1 overflow-y-auto p-6 nav:p-10">
-        <Notices />
-        {route.screen === 'hoy' && <HoyScreen onNavigate={setRoute} />}
-        {route.screen === 'proyectos' && (
-          <ProyectosScreen focusProjectId={route.focusProjectId} onNavigate={setRoute} />
-        )}
-        {route.screen === 'proyecto' && (
-          <ProjectScreen
-            key={route.projectId}
-            projectId={route.projectId}
-            focusAddTask={route.focusAddTask ?? false}
-            focusTaskId={route.focusTaskId}
-            onNavigate={setRoute}
-          />
-        )}
-      </main>
+    <div className="canvas flex h-full flex-col">
+      <TitleBar />
+      <div className="flex min-h-0 flex-1 flex-col nav:flex-row">
+        <AppNav current={currentSection} onNavigate={(screen) => setRoute({ screen })} />
+        <main className="min-w-0 flex-1 overflow-y-auto p-6 nav:px-10 nav:pt-6 nav:pb-10">
+          <Notices />
+          {route.screen === 'hoy' && <HoyScreen onNavigate={setRoute} />}
+          {route.screen === 'proyectos' && (
+            <ProyectosScreen focusProjectId={route.focusProjectId} onNavigate={setRoute} />
+          )}
+          {route.screen === 'proyecto' && (
+            <ProjectScreen
+              key={route.projectId}
+              projectId={route.projectId}
+              focusAddTask={route.focusAddTask ?? false}
+              focusTaskId={route.focusTaskId}
+              onNavigate={setRoute}
+            />
+          )}
+        </main>
+      </div>
       <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} onNavigate={setRoute} />
       <UndoNotice />
     </div>

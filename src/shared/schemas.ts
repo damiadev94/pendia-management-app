@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { PROJECT_STATUS, PROJECT_TYPES, TASK_KINDS } from './domain'
+import { PROJECT_STATUS, PROJECT_TYPES, TASK_KINDS, THEMES } from './domain'
 import { parseLocalDay } from './dates'
 
 // Input schemas: ipc.ts parses with these before calling a service (CLAUDE.md "Zod en los límites").
@@ -109,3 +109,5 @@ export type InboxToTaskInput = z.output<typeof inboxToTaskSchema>
 export const shortcutSchema = z.object({
   accelerator: z.string().min(1).max(100)
 })
+
+export const themeSchema = z.enum(THEMES)
