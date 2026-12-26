@@ -71,7 +71,7 @@ function expectDomainError(action: () => unknown, code: DomainError['code']): vo
   throw new Error(`Expected DomainError ${code}`)
 }
 
-describe('creating estadios and subtasks (R9)', () => {
+describe('creating estadios and subtasks (R10)', () => {
   it('orders subtasks among themselves, apart from the top-level list', () => {
     const first = paso('Pedir logo')
     const hero = stage('Diseñar Hero')
@@ -172,7 +172,7 @@ describe('next action with estadios (R3)', () => {
   })
 })
 
-describe('an estadio finishes with its subtasks (R9)', () => {
+describe('an estadio finishes with its subtasks (R10)', () => {
   it('is done when the last subtask is completed, and pending again when one reopens', () => {
     const hero = stage('Diseñar Hero')
     const widths = subtask(hero, 'Revisar ancho')

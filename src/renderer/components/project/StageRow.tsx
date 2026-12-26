@@ -26,7 +26,7 @@ interface StageRowProps {
 }
 
 /**
- * An estadio (R9): a group of subtasks, done when they all are. It has no checkbox, no day
+ * An estadio (R10): a group of subtasks, done when they all are. It has no checkbox, no day
  * and no duration of its own: it shows how many subtasks are done and what is left.
  */
 export function StageRow({

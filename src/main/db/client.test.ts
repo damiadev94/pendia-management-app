@@ -1,9 +1,5 @@
 import {
-<<<<<<< HEAD
-  copyFileSync,
-=======
   cpSync,
->>>>>>> 55ccdc4024f719e0494596ec75a76d83788e5dca
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -44,6 +40,20 @@ afterEach(() => {
   }
   rmSync(workDirectory, { recursive: true, force: true })
 })
+
+// The migrations folder as an older version shipped it: only its first migrations.
+// 1.0.0 had 0000; 1.1.0 added 0001 (proyectos continuos).
+function migrationsOfVersion(version: string, migrationCount: number): string {
+  const folder = join(workDirectory, `migraciones-${version}`)
+  cpSync(migrationsFolder, folder, { recursive: true })
+  const journalPath = join(folder, 'meta', '_journal.json')
+  const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as { entries: unknown[] }
+  writeFileSync(
+    journalPath,
+    JSON.stringify({ ...journal, entries: journal.entries.slice(0, migrationCount) })
+  )
+  return folder
+}
 
 describe('openDatabase', () => {
   it('creates a new database with WAL, foreign keys, all tables and the settings row', async () => {
@@ -114,20 +124,10 @@ describe('openDatabase', () => {
 })
 
 describe('updating the app over existing data', () => {
-  // A migrations folder as version 1.0.0 shipped it: only the first migration.
-  function migrationsOfVersion100(): string {
-    const folder = join(workDirectory, 'migraciones-1.0.0')
-    cpSync(migrationsFolder, folder, { recursive: true })
-    const journalPath = join(folder, 'meta', '_journal.json')
-    const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as { entries: unknown[] }
-    writeFileSync(journalPath, JSON.stringify({ ...journal, entries: journal.entries.slice(0, 1) }))
-    return folder
-  }
-
   it('keeps every row of a 1.0.0 database and backs it up first', async () => {
     const old = await openDatabase({
       filePath,
-      migrationsFolder: migrationsOfVersion100(),
+      migrationsFolder: migrationsOfVersion('1.0.0', 1),
       backupsDirectory,
       now
     })
@@ -153,9 +153,12 @@ describe('updating the app over existing data', () => {
 
     const updated = await open()
 
-    const [projectsBefore = [], ...othersBefore] = before
-    const [projectsAfter, ...othersAfter] = readAll(updated.sqlite)
+    const [projectsBefore = [], tasksBefore = [], ...othersBefore] = before
+    const [projectsAfter, tasksAfter, ...othersAfter] = readAll(updated.sqlite)
     expect(projectsAfter).toEqual(projectsBefore.map((row) => ({ ...(row as object), ongoing: 0 })))
+    expect(tasksAfter).toEqual(
+      tasksBefore.map((row) => ({ ...(row as object), kind: 'paso', parent_id: null }))
+    )
     expect(othersAfter).toEqual(othersBefore)
     const copy = new Database(updated.preMigrationBackupPath as string, { readonly: true })
     expect(readAll(copy)).toEqual(before)
@@ -183,31 +186,16 @@ describe('countPendingMigrations', () => {
   })
 })
 
-describe('migration 0001_estadios', () => {
-  // A copy of the migrations folder that stops at 0000, to build a database from before.
-  function migrationsUpToInicial(): string {
-    const folder = join(workDirectory, 'migraciones-0000')
-    mkdirSync(join(folder, 'meta'), { recursive: true })
-    copyFileSync(join(migrationsFolder, '0000_inicial.sql'), join(folder, '0000_inicial.sql'))
-    const journal = JSON.parse(
-      readFileSync(join(migrationsFolder, 'meta', '_journal.json'), 'utf8')
-    ) as { entries: unknown[] }
-    writeFileSync(
-      join(folder, 'meta', '_journal.json'),
-      JSON.stringify({ ...journal, entries: journal.entries.slice(0, 1) })
-    )
-    return folder
-  }
-
-  it('keeps tasks and inbox links of an existing database, as pasos', async () => {
+describe('migration 0002_estadios', () => {
+  it('updates a 1.1.0 database: tasks become pasos, inbox links and ongoing projects stay', async () => {
     const old = await openDatabase({
       filePath,
-      migrationsFolder: migrationsUpToInicial(),
+      migrationsFolder: migrationsOfVersion('1.1.0', 2),
       backupsDirectory,
       now
     })
     old.sqlite.exec(`
-      INSERT INTO projects (id, type, name, created_at) VALUES (1, 'trabajo', 'Landing', 0);
+      INSERT INTO projects (id, type, name, ongoing, created_at) VALUES (1, 'trabajo', 'Landing', 1, 0);
       INSERT INTO tasks (id, project_id, title, position, planned_for, is_top, created_at)
         VALUES (1, 1, 'Wireframe', 0, '2026-12-25', 1, 0);
       INSERT INTO inbox (id, raw_text, created_at, processed_at, task_id)
@@ -223,6 +211,7 @@ describe('migration 0001_estadios', () => {
       { id: 1, kind: 'paso', parent_id: null, is_top: 1 }
     ])
     expect(sqlite.prepare('SELECT task_id FROM inbox').get()).toEqual({ task_id: 1 })
+    expect(sqlite.prepare('SELECT ongoing FROM projects').get()).toEqual({ ongoing: 1 })
     expect(sqlite.pragma('foreign_key_check')).toEqual([])
   })
 })

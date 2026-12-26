@@ -1,5 +1,5 @@
 -- Written by hand, not as drizzle-kit generated it: its table rebuild runs inside the
--- migrator's transaction, where PRAGMA foreign_keys=OFF does nothing, so DROP TABLE tasks
+-- migrator's transaction, where PRAGMA foreign_keys=OFF does nothing, so dropping the old tasks table
 -- would fire ON DELETE SET NULL on inbox.task_id. ADD COLUMN keeps every row in place.
 -- The checks live on the new columns (SQLite allows them to read other columns); the
 -- snapshot records them as table checks, which is what a future rebuild would create.

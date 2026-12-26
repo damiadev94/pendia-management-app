@@ -58,7 +58,7 @@ export const tasks = sqliteTable(
     id: integer('id').primaryKey({ autoIncrement: true }),
     // null = tarea suelta ("pagar internet").
     projectId: integer('project_id').references(() => projects.id, { onDelete: 'cascade' }),
-    // R9: 'paso' se hace; 'estadio' agrupa subtareas y se termina solo cuando terminan todas.
+    // R10: 'paso' se hace; 'estadio' agrupa subtareas y se termina solo cuando terminan todas.
     kind: text('kind', { enum: TASK_KINDS }).notNull().default('paso'),
     // null = tarea del proyecto (o suelta). Si no, el estadio al que pertenece esta subtarea.
     parentId: integer('parent_id').references((): AnySQLiteColumn => tasks.id, {

@@ -5,7 +5,7 @@ import type { AppDatabase } from '../db/client'
 import { projects, tasks } from '../db/schema'
 import { DomainError, projectNotFound } from './errors'
 
-// "Copiar estadios de…" (R9): estadios repeat across similar projects, so a project can
+// "Copiar estadios de…" (R10): estadios repeat across similar projects, so a project can
 // take another one's estadios with their subtasks. Nothing else is shared: the copies
 // are plain tasks of the target project, all pending.
 

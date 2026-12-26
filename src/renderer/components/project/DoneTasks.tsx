@@ -16,7 +16,7 @@ interface DoneTasksProps {
 
 /**
  * Done tasks at the end, folded: "2 terminadas". Unchecking reopens. A done estadio has no
- * checkbox: it comes back by reopening one of its subtasks (R9).
+ * checkbox: it comes back by reopening one of its subtasks (R10).
  */
 export function DoneTasks({ tasks, nested = false }: DoneTasksProps): React.JSX.Element | null {
   const [expanded, setExpanded] = useState(false)

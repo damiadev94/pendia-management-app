@@ -72,7 +72,7 @@ export function listProjects(db: AppDatabase, status: ProjectStatus): ProjectSum
 }
 
 /**
- * Rule R3 with estadios (R9): walk the pending top-level tasks in order; a paso is the next
+ * Rule R3 with estadios (R10): walk the pending top-level tasks in order; a paso is the next
  * action, an estadio is entered and its first pending subtask is. An estadio without
  * pending subtasks is skipped (the detail warns about it). `pending` must be sorted by
  * position and may mix levels.

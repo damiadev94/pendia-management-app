@@ -22,7 +22,7 @@ interface CopyStagesDialogProps {
 }
 
 /**
- * "Copiar estadios de…" (R9): picks another project and copies its estadios, with their
+ * "Copiar estadios de…" (R10): picks another project and copies its estadios, with their
  * subtasks, to the end of this one. The copies start pending; it can be undone.
  */
 export function CopyStagesDialog({

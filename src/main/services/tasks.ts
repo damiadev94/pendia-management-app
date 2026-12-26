@@ -6,7 +6,7 @@ import type { TaskRecord } from '@shared/types'
 import { projects, tasks } from '../db/schema'
 import { DomainError, projectNotFound, taskNotFound } from './errors'
 
-// Rule R9: a paso is done by hand; an estadio only groups subtasks and is done exactly when
+// Rule R10: a paso is done by hand; an estadio only groups subtasks and is done exactly when
 // it has subtasks and all of them are done. Every write that can change that calls
 // syncStageDone inside the same transaction.
 
@@ -282,7 +282,7 @@ export function reorderTasks(
 }
 
 /**
- * Rule R9: an estadio is done when it has subtasks and all are done; otherwise pending.
+ * Rule R10: an estadio is done when it has subtasks and all are done; otherwise pending.
  * Keeps the original instant if it was already done. `now` may be null only for writes
  * that add a pending subtask, which can never finish the estadio.
  */

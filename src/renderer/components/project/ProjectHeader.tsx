@@ -29,7 +29,7 @@ interface ProjectHeaderProps {
   onCopyStages: (returnFocusTo: HTMLElement | null) => void
 }
 
-/** Back, name editable in place, type, date and the menu with Pausar, Terminar and Borrar. */
+/** Back, name editable in place, type, date and the menu with status, duration, stages and Borrar. */
 export function ProjectHeader({
   project,
   focusTitle,
@@ -88,17 +88,15 @@ export function ProjectHeader({
                 Terminar
               </DropdownMenuItem>
             )}
-<<<<<<< HEAD
-            <DropdownMenuItem onSelect={() => onCopyStages(menuTriggerRef.current)}>
-              Copiar estadios de…
-=======
             <DropdownMenuItem
               onSelect={() =>
                 setOngoing.mutate({ projectId: project.id, ongoing: !project.ongoing })
               }
             >
               {project.ongoing ? 'Pasar a proyecto con final' : 'Pasar a proyecto continuo'}
->>>>>>> 55ccdc4024f719e0494596ec75a76d83788e5dca
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => onCopyStages(menuTriggerRef.current)}>
+              Copiar estadios de…
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem destructive onSelect={() => setDeleteOpen(true)}>

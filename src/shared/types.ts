@@ -64,7 +64,7 @@ export interface ProjectDetail {
   nextActionId: number | null
 }
 
-/** A project that has estadios to copy from (rule R9, "Copiar estadios de…"). */
+/** A project that has estadios to copy from (rule R10, "Copiar estadios de…"). */
 export interface StageSource {
   id: number
   name: string

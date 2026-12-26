@@ -1,11 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-<<<<<<< HEAD
-  "id": "a1ca6f4c-1063-44aa-8cb2-86bdb021fa7a",
-=======
   "id": "5247fe7f-7bb9-4a8f-8e22-14ec7eeb1816",
->>>>>>> 55ccdc4024f719e0494596ec75a76d83788e5dca
   "prevId": "278601a0-e0f9-4be6-94f4-aca4ef093864",
   "tables": {
     "inbox": {
@@ -134,8 +130,6 @@
           "notNull": false,
           "autoincrement": false
         },
-<<<<<<< HEAD
-=======
         "ongoing": {
           "name": "ongoing",
           "type": "integer",
@@ -144,7 +138,6 @@
           "autoincrement": false,
           "default": false
         },
->>>>>>> 55ccdc4024f719e0494596ec75a76d83788e5dca
         "estimated_minutes": {
           "name": "estimated_minutes",
           "type": "integer",
@@ -252,24 +245,6 @@
           "notNull": false,
           "autoincrement": false
         },
-<<<<<<< HEAD
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'paso'"
-        },
-        "parent_id": {
-          "name": "parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-=======
->>>>>>> 55ccdc4024f719e0494596ec75a76d83788e5dca
         "title": {
           "name": "title",
           "type": "text",
@@ -345,18 +320,6 @@
             "planned_for"
           ],
           "isUnique": false
-<<<<<<< HEAD
-        },
-        "tasks_parent_idx": {
-          "name": "tasks_parent_idx",
-          "columns": [
-            "parent_id",
-            "done_at",
-            "position"
-          ],
-          "isUnique": false
-=======
->>>>>>> 55ccdc4024f719e0494596ec75a76d83788e5dca
         }
       },
       "foreignKeys": {
@@ -372,42 +335,11 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
-<<<<<<< HEAD
-        },
-        "tasks_parent_id_tasks_id_fk": {
-          "name": "tasks_parent_id_tasks_id_fk",
-          "tableFrom": "tasks",
-          "tableTo": "tasks",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-=======
->>>>>>> 55ccdc4024f719e0494596ec75a76d83788e5dca
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {
-<<<<<<< HEAD
-        "tasks_kind_ok": {
-          "name": "tasks_kind_ok",
-          "value": "\"tasks\".\"kind\" in ('paso','estadio')"
-        },
-        "tasks_stage_shape": {
-          "name": "tasks_stage_shape",
-          "value": "\"tasks\".\"kind\" = 'paso' or (\"tasks\".\"planned_for\" is null and \"tasks\".\"is_top\" = 0 and \"tasks\".\"estimated_minutes\" is null and \"tasks\".\"parent_id\" is null)"
-        },
-        "tasks_stage_in_project": {
-          "name": "tasks_stage_in_project",
-          "value": "(\"tasks\".\"kind\" = 'paso' and \"tasks\".\"parent_id\" is null) or \"tasks\".\"project_id\" is not null"
-        },
-=======
->>>>>>> 55ccdc4024f719e0494596ec75a76d83788e5dca
         "tasks_title_ok": {
           "name": "tasks_title_ok",
           "value": "length(trim(\"tasks\".\"title\")) > 0"

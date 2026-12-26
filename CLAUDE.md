@@ -15,7 +15,7 @@ App de escritorio para una sola persona. Organiza trabajo, proyectos, finanzas p
 | 3 | Estudio y Revisión semanal | La etapa 2 se usa sola |
 | 4 | Lo que se haya extrañado | Hay un caso real |
 
-**Etapa 4, ya hecho:** estadios y subtareas (R9), con "Copiar estadios de…".
+**Etapa 4, ya hecho:** estadios y subtareas (R10), con "Copiar estadios de…".
 
 **Fuera del proyecto:** login, multiusuario, nube, servidor, colaboración, widgets configurables.
 
@@ -53,11 +53,8 @@ Flujo único: pantalla → `window.api` → `ipc.ts` → servicio → base.
 - **R6.** Capturar nunca falla ni pregunta. Se guarda el texto original en `inbox` y se ordena después.
 - **R7.** Si lo planificado supera `dailyCapacityMinutes`, la barra de Hoy lo muestra. No bloquea.
 - **R8.** Una tarea planificada y no hecha aparece al día siguiente como pendiente de decidir: hoy, otro día o borrar. No se mueve sola.
-<<<<<<< HEAD
-- **R9.** Una tarea es `paso` o `estadio`. El paso se hace; el estadio agrupa subtareas (pasos) de un solo nivel, siempre dentro de un proyecto. El estadio no se planifica, no se prioriza ni tiene duración propia, y se termina solo cuando están hechas todas sus subtareas: reabrir o agregar una lo vuelve a pendiente. Para R3, un estadio cuenta por su primera subtarea pendiente; uno vacío se salta y se avisa. Un paso de primer nivel se convierte en estadio, y un estadio vacío vuelve a paso. Los estadios se copian de otro proyecto con sus subtareas, todas pendientes.
-=======
 - **R9.** Un proyecto continuo (`ongoing`) no tiene cierre: nunca lleva `dueDate` y no muestra avance "2 de 7", solo pendientes. Cada entrega es una tarea. Pasar un proyecto a continuo borra su fecha y se puede deshacer. R4 también vale para los continuos.
->>>>>>> 55ccdc4024f719e0494596ec75a76d83788e5dca
+- **R10.** Una tarea es `paso` o `estadio`. El paso se hace; el estadio agrupa subtareas (pasos) de un solo nivel, siempre dentro de un proyecto. El estadio no se planifica, no se prioriza ni tiene duración propia, y se termina solo cuando están hechas todas sus subtareas: reabrir o agregar una lo vuelve a pendiente. Para R3, un estadio cuenta por su primera subtarea pendiente; uno vacío se salta y se avisa. Un paso de primer nivel se convierte en estadio, y un estadio vacío vuelve a paso. Los estadios se copian de otro proyecto con sus subtareas, todas pendientes.
 
 ## Captura
 
