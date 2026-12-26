@@ -51,6 +51,7 @@ Flujo único: pantalla → `window.api` → `ipc.ts` → servicio → base.
 - **R6.** Capturar nunca falla ni pregunta. Se guarda el texto original en `inbox` y se ordena después.
 - **R7.** Si lo planificado supera `dailyCapacityMinutes`, la barra de Hoy lo muestra. No bloquea.
 - **R8.** Una tarea planificada y no hecha aparece al día siguiente como pendiente de decidir: hoy, otro día o borrar. No se mueve sola.
+- **R9.** Un proyecto continuo (`ongoing`) no tiene cierre: nunca lleva `dueDate` y no muestra avance "2 de 7", solo pendientes. Cada entrega es una tarea. Pasar un proyecto a continuo borra su fecha y se puede deshacer. R4 también vale para los continuos.
 
 ## Captura
 
@@ -73,6 +74,8 @@ Atajo global `Ctrl+Alt+Espacio`, configurable. No usar `Ctrl+Espacio`: pisa el a
 - Nunca poner la base activa en Drive, OneDrive o Dropbox. Las copias sí.
 - Una sola ventana de la app a la vez: `app.requestSingleInstanceLock()`.
 - Las migraciones ya usadas no se editan: se agrega otra.
+- **Ninguna migración puede recrear una tabla.** Con `foreign_keys = ON`, el `DROP TABLE` que genera Drizzle borra también las filas hijas: recrear `projects` borraría todas las tareas. Agregar columnas con valor por defecto y sin `CHECK`; la regla va en el servicio. Hay un test que lo controla.
+- Actualizar es copiar el `.exe` nuevo junto a `datos/`. No cambiar el nombre `organizador.db`, la carpeta `datos/` ni `appId`.
 
 ## Seguridad de Electron
 

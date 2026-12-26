@@ -18,6 +18,17 @@ import { useWrite } from '@renderer/queries/projects'
 
 const TYPE_OPTIONS = PROJECT_TYPES.map((type) => ({ value: type, label: PROJECT_TYPE_LABEL[type] }))
 
+type Duration = 'con-final' | 'continuo'
+const DURATION_OPTIONS = [
+  { value: 'con-final', label: 'Con final' },
+  { value: 'continuo', label: 'Continuo' }
+] as const
+const DURATION_HELP: Record<Duration, string> = {
+  'con-final': 'Se termina algún día. La fecha, si tiene, se pone después.',
+  continuo:
+    'No se termina ni lleva fecha: cada tarea es una entrega. Por ejemplo, publicaciones de Instagram.'
+}
+
 type FieldErrors = Partial<Record<'name' | 'purpose', string>>
 
 interface NewProjectDialogProps {
@@ -26,7 +37,7 @@ interface NewProjectDialogProps {
   onCreated: (projectId: number) => void
 }
 
-/** "Nuevo proyecto" asks only for name and type; study projects also ask "Para qué". */
+/** "Nuevo proyecto" asks for name, type and whether it ends; study projects also ask "Para qué". */
 export function NewProjectDialog({
   children,
   onCreated
@@ -34,6 +45,7 @@ export function NewProjectDialog({
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
   const [type, setType] = useState<ProjectType>('trabajo')
+  const [duration, setDuration] = useState<Duration>('con-final')
   const [purpose, setPurpose] = useState('')
   const [errors, setErrors] = useState<FieldErrors>({})
   const create = useWrite('projects:create', { inlineError: true })
@@ -42,6 +54,7 @@ export function NewProjectDialog({
   function reset(): void {
     setName('')
     setType('trabajo')
+    setDuration('con-final')
     setPurpose('')
     setErrors({})
     create.reset()
@@ -49,7 +62,8 @@ export function NewProjectDialog({
 
   function submit(event: React.FormEvent): void {
     event.preventDefault()
-    const input = { name, type, ...(type === 'estudio' ? { purpose } : {}) }
+    const ongoing = duration === 'continuo'
+    const input = { name, type, ongoing, ...(type === 'estudio' ? { purpose } : {}) }
     const parsed = createProjectSchema.safeParse(input)
     if (!parsed.success) {
       const fieldErrors: FieldErrors = {}
@@ -93,7 +107,7 @@ export function NewProjectDialog({
           <div className="grid gap-1">
             <DialogTitle>Nuevo proyecto</DialogTitle>
             <DialogDescription className="text-muted-foreground">
-              Solo el nombre y el tipo. El resto, después.
+              Solo lo básico. El resto, después.
             </DialogDescription>
           </div>
 
@@ -124,6 +138,17 @@ export function NewProjectDialog({
             value={type}
             onChange={setType}
           />
+
+          <div className="grid gap-2">
+            <SegmentedRadio
+              name="new-project-duration"
+              legend="Duración"
+              options={DURATION_OPTIONS}
+              value={duration}
+              onChange={setDuration}
+            />
+            <p className="text-secondary text-muted-foreground">{DURATION_HELP[duration]}</p>
+          </div>
 
           {type === 'estudio' && (
             <div className="grid gap-2">

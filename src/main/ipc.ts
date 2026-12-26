@@ -123,6 +123,10 @@ export function buildChannels(
       schema: projectRef.extend({ status: projectStatusSchema }),
       handle: ({ projectId, status }) => projects.setProjectStatus(db, projectId, status)
     },
+    'projects:setOngoing': {
+      schema: projectRef.extend({ ongoing: z.boolean() }),
+      handle: ({ projectId, ongoing }) => projects.setProjectOngoing(db, projectId, ongoing)
+    },
     'projects:deletionSummary': {
       schema: projectRef,
       handle: ({ projectId }) => projects.getProjectDeletionSummary(db, projectId)
@@ -251,6 +255,10 @@ export const UNDOABLE: UndoableChannels = {
   'tasks:setTop': { scope: byTask, message: () => 'Tarea priorizada' },
   'tasks:clearTop': { scope: byTask, message: () => 'Tarea quitada de las tres' },
   'projects:setStatus': { scope: byProject, message: ({ status }) => STATUS_MESSAGE[status] },
+  'projects:setOngoing': {
+    scope: byProject,
+    message: ({ ongoing }) => (ongoing ? 'Proyecto continuo' : 'Proyecto con final')
+  },
   'projects:delete': {
     scope: byProject,
     message: (_input, { deletedTaskCount }) =>
