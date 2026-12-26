@@ -32,12 +32,13 @@ const taskTitleSchema = z.string().trim().min(1, 'Escribí la tarea').max(500, '
 export const projectTypeSchema = z.enum(PROJECT_TYPES)
 export const projectStatusSchema = z.enum(PROJECT_STATUS)
 
-/** "Nuevo proyecto" asks only for name and type; study projects also need "Para qué". */
+/** "Nuevo proyecto" asks for name, type and whether it ends; study projects also need "Para qué". */
 export const createProjectSchema = z
   .object({
     type: projectTypeSchema,
     name: projectNameSchema,
-    purpose: purposeSchema.optional()
+    purpose: purposeSchema.optional(),
+    ongoing: z.boolean().optional()
   })
   .refine((input) => input.type !== 'estudio' || (input.purpose ?? '').length > 0, {
     path: ['purpose'],

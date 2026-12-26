@@ -9,6 +9,7 @@ import {
   getProjectDeletionSummary,
   getProjectDetail,
   listProjects,
+  setProjectOngoing,
   setProjectStatus,
   updateProject
 } from './projects'
@@ -122,6 +123,46 @@ describe('listProjects', () => {
       'Sin fecha'
     ])
     expect(late.dueDate).toBeNull()
+  })
+})
+
+describe('R9: ongoing projects have no end', () => {
+  it('projects have an end unless told otherwise', () => {
+    expect(createProject(opened.db, { type: 'trabajo', name: 'Landing' }).ongoing).toBe(false)
+    expect(
+      createProject(opened.db, { type: 'propio', name: 'Instagram', ongoing: true })
+    ).toMatchObject({ ongoing: true, dueDate: null })
+  })
+
+  it('becoming ongoing clears the due date and keeps tasks and notes', () => {
+    const project = createProject(opened.db, { type: 'propio', name: 'Instagram' })
+    updateProject(opened.db, project.id, { dueDate: '2027-01-15', notes: 'Lunes y jueves' })
+    createTask(opened.db, { projectId: project.id, title: 'Reel 1' })
+
+    expect(setProjectOngoing(opened.db, project.id, true)).toMatchObject({
+      ongoing: true,
+      dueDate: null,
+      notes: 'Lunes y jueves'
+    })
+    expect(getProjectDetail(opened.db, project.id).pendingTasks).toHaveLength(1)
+  })
+
+  it('rejects a due date while ongoing, and accepts it once it has an end', () => {
+    const project = createProject(opened.db, { type: 'propio', name: 'Instagram', ongoing: true })
+    expect(() => updateProject(opened.db, project.id, { dueDate: '2027-01-15' })).toThrow(
+      'Un proyecto continuo no lleva fecha de cierre'
+    )
+    expect(updateProject(opened.db, project.id, { notes: 'x' }).notes).toBe('x')
+
+    setProjectOngoing(opened.db, project.id, false)
+    expect(updateProject(opened.db, project.id, { dueDate: '2027-01-15' }).dueDate).toBe(
+      '2027-01-15'
+    )
+  })
+
+  it('still warns when it has no next action (R4)', () => {
+    createProject(opened.db, { type: 'propio', name: 'Instagram', ongoing: true })
+    expect(listProjects(opened.db, 'activo')).toMatchObject([{ missingNextAction: true }])
   })
 })
 

@@ -1,4 +1,13 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import Database from 'better-sqlite3'
@@ -97,6 +106,63 @@ describe('openDatabase', () => {
     sqlite.prepare('DELETE FROM projects WHERE id = 1').run()
 
     expect(sqlite.prepare('SELECT count(*) AS n FROM tasks').get()).toEqual({ n: 0 })
+  })
+})
+
+describe('updating the app over existing data', () => {
+  // A migrations folder as version 1.0.0 shipped it: only the first migration.
+  function migrationsOfVersion100(): string {
+    const folder = join(workDirectory, 'migraciones-1.0.0')
+    cpSync(migrationsFolder, folder, { recursive: true })
+    const journalPath = join(folder, 'meta', '_journal.json')
+    const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as { entries: unknown[] }
+    writeFileSync(journalPath, JSON.stringify({ ...journal, entries: journal.entries.slice(0, 1) }))
+    return folder
+  }
+
+  it('keeps every row of a 1.0.0 database and backs it up first', async () => {
+    const old = await openDatabase({
+      filePath,
+      migrationsFolder: migrationsOfVersion100(),
+      backupsDirectory,
+      now
+    })
+    old.sqlite.exec(`
+      INSERT INTO projects (id, type, status, name, notes, due_date, created_at) VALUES
+        (1, 'trabajo', 'activo', 'Landing', 'Ver referencias', '2027-01-15', 10),
+        (2, 'propio', 'terminado', 'Mudanza', '', NULL, 20);
+      INSERT INTO tasks (id, project_id, title, position, planned_for, is_top, done_at, created_at) VALUES
+        (1, 1, 'Wireframe', 0, '2026-12-25', 1, NULL, 30),
+        (2, 1, 'Textos', 1, NULL, 0, 99, 40),
+        (3, 2, 'Cajas', 0, NULL, 0, 99, 50),
+        (4, NULL, 'Pagar internet', 0, NULL, 0, NULL, 60);
+      INSERT INTO inbox (id, raw_text, created_at, processed_at, task_id) VALUES
+        (1, 'wireframe @landing', 70, 80, 1), (2, 'pagué 45.000', 90, NULL, NULL);
+      UPDATE settings SET capture_shortcut = 'Control+Alt+N';
+    `)
+    const readAll = (sqlite: Database.Database): unknown[][] =>
+      ['projects', 'tasks', 'inbox', 'settings'].map((table) =>
+        sqlite.prepare(`SELECT * FROM ${table} ORDER BY id`).all()
+      )
+    const before = readAll(old.sqlite)
+    old.sqlite.close()
+
+    const updated = await open()
+
+    const [projectsBefore = [], ...othersBefore] = before
+    const [projectsAfter, ...othersAfter] = readAll(updated.sqlite)
+    expect(projectsAfter).toEqual(projectsBefore.map((row) => ({ ...(row as object), ongoing: 0 })))
+    expect(othersAfter).toEqual(othersBefore)
+    const copy = new Database(updated.preMigrationBackupPath as string, { readonly: true })
+    expect(readAll(copy)).toEqual(before)
+    copy.close()
+  })
+
+  it('no migration rebuilds a table: dropping the old one would cascade into its tasks', () => {
+    const sqlFiles = readdirSync(migrationsFolder).filter((file) => file.endsWith('.sql'))
+    for (const file of sqlFiles) {
+      expect(readFileSync(join(migrationsFolder, file), 'utf8'), file).not.toMatch(/DROP TABLE/i)
+    }
   })
 })
 

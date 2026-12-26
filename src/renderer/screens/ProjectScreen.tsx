@@ -81,7 +81,11 @@ export function ProjectScreen({
           />
           {pendingTasks.length === 0 ? (
             <p className="mt-6 text-section">
-              {hasNoTasks ? '¿Cuál es el primer paso?' : 'No quedan tareas pendientes.'}
+              {hasNoTasks
+                ? '¿Cuál es el primer paso?'
+                : project.ongoing
+                  ? 'Todo hecho. ¿Cuál es la próxima?'
+                  : 'No quedan tareas pendientes.'}
             </p>
           ) : (
             <TaskList

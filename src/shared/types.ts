@@ -11,6 +11,8 @@ export interface ProjectRecord {
   purpose: string | null
   notes: string
   dueDate: string | null
+  /** Rule R9: a project without an end, like "Publicaciones de Instagram". Never has a due date. */
+  ongoing: boolean
   estimatedMinutes: number | null
   createdAt: Date
 }

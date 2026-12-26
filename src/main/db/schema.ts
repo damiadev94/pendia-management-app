@@ -29,6 +29,10 @@ export const projects = sqliteTable(
     purpose: text('purpose'), // "Para qué": obligatorio en estudio (se valida con Zod)
     notes: text('notes').notNull().default(''),
     dueDate: text('due_date'),
+    // Proyecto continuo ("Publicaciones de Instagram"): no tiene cierre, así que tampoco fecha.
+    // Sin CHECK a propósito: en SQLite agregar uno obliga a recrear la tabla, y borrar la
+    // vieja arrastra sus tareas por la cascada. La regla R9 la cuida el servicio.
+    ongoing: integer('ongoing', { mode: 'boolean' }).notNull().default(false),
     estimatedMinutes: integer('estimated_minutes'),
     createdAt: creado()
   },
