@@ -1,4 +1,4 @@
-import type { ProjectStatus, TaskKind } from './domain'
+import type { ProjectStatus, TaskKind, Theme } from './domain'
 import type { IpcResult } from './errors'
 import type {
   InboxToTaskInput,
@@ -86,6 +86,8 @@ export interface IpcContract {
   'inbox:delete': { input: { inboxId: number }; output: null }
   'shortcut:get': { input: Record<string, never>; output: ShortcutStatus }
   'shortcut:set': { input: { accelerator: string }; output: ShortcutStatus }
+  'theme:get': { input: Record<string, never>; output: { theme: Theme } }
+  'theme:set': { input: { theme: Theme }; output: { theme: Theme } }
   'capture:hide': { input: Record<string, never>; output: null }
   'capture:resize': { input: { height: number }; output: null }
   search: { input: { query: string }; output: SearchResults }
@@ -129,6 +131,8 @@ export const IPC_CHANNEL_LIST = [
   'inbox:delete',
   'shortcut:get',
   'shortcut:set',
+  'theme:get',
+  'theme:set',
   'capture:hide',
   'capture:resize',
   'search',
@@ -161,3 +165,11 @@ export interface AppEvents {
   onCaptureShown: (listener: () => void) => () => void
   onUndoOffered: (listener: (message: string) => void) => () => void
 }
+
+/** What window.startup exposes: known before the first request, to paint without a flash. */
+export interface StartupValues {
+  theme: Theme
+}
+
+/** Main hands the saved style to the preload with this command-line argument. */
+export const THEME_ARGUMENT = '--tema='

@@ -1,4 +1,4 @@
-import type { ProjectStatus, ProjectType } from '@shared/domain'
+import type { ProjectStatus, ProjectType, Theme } from '@shared/domain'
 
 export const PROJECT_TYPE_LABEL: Record<ProjectType, string> = {
   trabajo: 'Trabajo',
@@ -23,4 +23,10 @@ export const PROJECT_STATUS_FILTER_LABEL: Record<ProjectStatus, string> = {
   activo: 'Activos',
   pausado: 'Pausados',
   terminado: 'Terminados'
+}
+
+export const THEME_LABEL: Record<Theme, string> = {
+  vivo: 'Vivo',
+  suave: 'Suave',
+  clasico: 'Clásico'
 }

@@ -14,7 +14,10 @@ export function TypeLabel({
     <span className={cn('inline-flex items-center gap-2', className)}>
       <span
         aria-hidden
-        className={cn('size-2.5 shrink-0 rounded-[2px]', PROJECT_TYPE_SWATCH[type])}
+        className={cn(
+          'size-2.5 shrink-0 rounded-[var(--radius-swatch)]',
+          PROJECT_TYPE_SWATCH[type]
+        )}
       />
       {PROJECT_TYPE_LABEL[type]}
     </span>

@@ -20,7 +20,8 @@ function dependencies(): IpcDependencies {
       setShortcut: (accelerator) => ({ accelerator, registered: true }),
       hide: () => undefined,
       resize: () => undefined
-    }
+    },
+    onThemeChanged: () => undefined
   }
 }
 
@@ -118,5 +119,14 @@ describe('undo through the runner', () => {
       ok: true,
       data: { message: 'Deshecho: tarea completada' }
     })
+  })
+
+  it('changing the style is saved and keeps the last action undoable', () => {
+    const { run, taskId } = setup()
+    run('tasks:complete', { taskId })
+    expect(run('theme:set', { theme: 'suave' }).result.ok).toBe(true)
+    expect(run('theme:get', {}).result).toEqual({ ok: true, data: { theme: 'suave' } })
+    expect(run('undo:last', {}).result.ok).toBe(true)
+    expect(run('theme:set', { theme: 'otro' }).result.ok).toBe(false)
   })
 })

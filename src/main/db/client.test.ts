@@ -67,7 +67,7 @@ describe('openDatabase', () => {
       .map((row) => (row as { name: string }).name)
     expect(tables).toEqual(expect.arrayContaining(['inbox', 'projects', 'settings', 'tasks']))
     expect(sqlite.prepare('SELECT * FROM settings').all()).toEqual([
-      { id: 1, daily_capacity_minutes: 360, capture_shortcut: 'Control+Alt+Space' }
+      { id: 1, daily_capacity_minutes: 360, capture_shortcut: 'Control+Alt+Space', theme: 'vivo' }
     ])
     expect(appliedMigrations).toBeGreaterThan(0)
     // Nothing to protect in a brand-new file.
@@ -159,7 +159,11 @@ describe('updating the app over existing data', () => {
     expect(tasksAfter).toEqual(
       tasksBefore.map((row) => ({ ...(row as object), kind: 'paso', parent_id: null }))
     )
-    expect(othersAfter).toEqual(othersBefore)
+    const [inboxBefore, settingsBefore = []] = othersBefore
+    expect(othersAfter).toEqual([
+      inboxBefore,
+      settingsBefore.map((row) => ({ ...(row as object), theme: 'vivo' }))
+    ])
     const copy = new Database(updated.preMigrationBackupPath as string, { readonly: true })
     expect(readAll(copy)).toEqual(before)
     copy.close()
@@ -205,7 +209,8 @@ describe('migration 0002_estadios', () => {
 
     const { sqlite, appliedMigrations, preMigrationBackupPath } = await open()
 
-    expect(appliedMigrations).toBe(1)
+    // 0002 and the ones added since.
+    expect(appliedMigrations).toBeGreaterThanOrEqual(1)
     expect(preMigrationBackupPath).not.toBeNull()
     expect(sqlite.prepare('SELECT id, kind, parent_id, is_top FROM tasks').all()).toEqual([
       { id: 1, kind: 'paso', parent_id: null, is_top: 1 }

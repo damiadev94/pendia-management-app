@@ -1,15 +1,19 @@
+import { CalendarIcon, LayersIcon, type LucideIcon } from 'lucide-react'
+import { ThemeMenu } from './ThemeMenu'
+
 export type Screen = 'hoy' | 'proyectos'
 
 interface NavItem {
   screen: Screen
   label: string
   shortcut: string
+  icon: LucideIcon
 }
 
 // Stage 1 shows only these two sections (CLAUDE.md "Interfaz").
 const NAV_ITEMS: readonly NavItem[] = [
-  { screen: 'hoy', label: 'Hoy', shortcut: 'Ctrl+1' },
-  { screen: 'proyectos', label: 'Proyectos', shortcut: 'Ctrl+2' }
+  { screen: 'hoy', label: 'Hoy', shortcut: 'Ctrl+1', icon: CalendarIcon },
+  { screen: 'proyectos', label: 'Proyectos', shortcut: 'Ctrl+2', icon: LayersIcon }
 ]
 
 interface AppNavProps {
@@ -22,7 +26,7 @@ export function AppNav({ current, onNavigate }: AppNavProps): React.JSX.Element 
   return (
     <nav
       aria-label="Secciones"
-      className="shrink-0 border-b border-border bg-sidebar px-4 py-2 nav:h-full nav:w-sidebar nav:border-r nav:border-b-0 nav:px-3 nav:py-6"
+      className="app-nav flex shrink-0 justify-between gap-2 bg-sidebar px-4 py-2 nav:w-sidebar nav:flex-col nav:px-3 nav:py-4"
     >
       <ul className="flex gap-1 nav:flex-col">
         {NAV_ITEMS.map((item) => {
@@ -36,10 +40,15 @@ export function AppNav({ current, onNavigate }: AppNavProps): React.JSX.Element 
                 onClick={() => onNavigate(item.screen)}
                 className={[
                   'flex h-control w-full items-center justify-between gap-6 rounded-[var(--radius)] px-3 text-left',
-                  isCurrent ? 'bg-background font-semibold' : 'font-normal hover:bg-background/60'
+                  isCurrent
+                    ? 'bg-background font-semibold shadow-[var(--shadow-control)]'
+                    : 'font-normal hover:bg-background/60'
                 ].join(' ')}
               >
-                <span>{item.label}</span>
+                <span className="flex items-center gap-3">
+                  <item.icon aria-hidden className="size-4" />
+                  {item.label}
+                </span>
                 <span className="hidden text-secondary text-muted-foreground nav:inline">
                   {item.shortcut}
                 </span>
@@ -48,6 +57,7 @@ export function AppNav({ current, onNavigate }: AppNavProps): React.JSX.Element 
           )
         })}
       </ul>
+      <ThemeMenu />
     </nav>
   )
 }

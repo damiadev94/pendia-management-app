@@ -15,3 +15,7 @@ export const MAX_TOP_TASKS_PER_DAY = 3
  */
 export const TASK_KINDS = ['paso', 'estadio'] as const
 export type TaskKind = (typeof TASK_KINDS)[number]
+
+/** Visual styles (DESIGN.md §2). The first one is the default. */
+export const THEMES = ['vivo', 'suave', 'clasico'] as const
+export type Theme = (typeof THEMES)[number]

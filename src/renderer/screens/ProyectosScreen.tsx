@@ -97,8 +97,12 @@ export function ProyectosScreen({
               if (ofType.length === 0) return null
               const headingId = `projects-${type}`
               return (
-                <section key={type} aria-labelledby={headingId} className="mt-8">
-                  <h2 id={headingId} className="mb-2 text-section font-semibold">
+                <section
+                  key={type}
+                  aria-labelledby={headingId}
+                  className="card mt-[var(--stack-gap)]"
+                >
+                  <h2 id={headingId} className="card-title mb-2">
                     <TypeLabel type={type} />
                   </h2>
                   <ProjectsTable

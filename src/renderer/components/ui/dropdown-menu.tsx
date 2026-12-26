@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { CheckIcon } from 'lucide-react'
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
 import { cn } from '@renderer/lib/utils'
 
@@ -22,7 +23,7 @@ function DropdownMenuContent({
       <DropdownMenuPrimitive.Content
         sideOffset={sideOffset}
         className={cn(
-          'z-50 min-w-44 rounded-[var(--radius)] border border-input bg-background p-1',
+          'z-50 min-w-44 rounded-[var(--radius)] border border-input bg-background p-1 shadow-[var(--shadow-overlay)]',
           className
         )}
         {...props}
@@ -41,12 +42,36 @@ function DropdownMenuItem({
   return (
     <DropdownMenuPrimitive.Item
       className={cn(
-        'flex h-control cursor-default items-center rounded-[4px] px-3 outline-none select-none data-[disabled]:opacity-50 data-[highlighted]:bg-surface',
+        'flex h-control cursor-default items-center rounded-[calc(var(--radius)-2px)] px-3 outline-none select-none data-[disabled]:opacity-50 data-[highlighted]:bg-surface',
         destructive && 'text-destructive',
         className
       )}
       {...props}
     />
+  )
+}
+
+const DropdownMenuRadioGroup = DropdownMenuPrimitive.RadioGroup
+
+/** One of several options; the chosen one shows a check. */
+function DropdownMenuRadioItem({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.RadioItem>): React.JSX.Element {
+  return (
+    <DropdownMenuPrimitive.RadioItem
+      className={cn(
+        'flex h-control cursor-default items-center justify-between gap-4 rounded-[calc(var(--radius)-2px)] px-3 outline-none select-none data-[highlighted]:bg-surface',
+        className
+      )}
+      {...props}
+    >
+      {children}
+      <DropdownMenuPrimitive.ItemIndicator>
+        <CheckIcon className="size-4" aria-hidden />
+      </DropdownMenuPrimitive.ItemIndicator>
+    </DropdownMenuPrimitive.RadioItem>
   )
 }
 
@@ -63,6 +88,8 @@ export {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger
 }

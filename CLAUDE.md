@@ -86,7 +86,7 @@ Atajo global `Ctrl+Alt+Espacio`, configurable. No usar `Ctrl+Espacio`: pisa el a
 
 ## Interfaz
 
-Leer `DESIGN.md` antes de tocar cualquier pantalla. Define colores, medidas, pantallas, estados vacíos, teclado y el control final. En la etapa 1 el menú muestra solo Hoy y Proyectos, sin secciones vacías ni números de plata.
+Hay tres estilos visuales (`settings.theme`): los colores, sombras y formas salen solo de `tokens.css`, y todo cambio visual se prueba en los tres. Leer `DESIGN.md` antes de tocar cualquier pantalla. Define colores, medidas, pantallas, estados vacíos, teclado y el control final. En la etapa 1 el menú muestra solo Hoy y Proyectos, sin secciones vacías ni números de plata.
 
 ## Orden de trabajo, etapa 1
 

@@ -19,7 +19,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          'fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100%-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 overflow-y-auto rounded-[var(--radius)] border border-border bg-background p-6 sm:max-w-md',
+          'fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100%-2*var(--title-bar))] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 overflow-y-auto rounded-[var(--radius-panel)] border border-border bg-background p-6 shadow-[var(--shadow-overlay)] sm:max-w-md',
           className
         )}
         {...props}
@@ -46,7 +46,7 @@ function SheetContent({
       <DialogPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          'fixed top-0 right-0 z-50 flex h-full w-full max-w-md flex-col gap-6 overflow-y-auto border-l border-border bg-background p-6',
+          'fixed top-[var(--title-bar)] right-0 bottom-0 z-50 flex w-full max-w-md flex-col gap-6 overflow-y-auto rounded-tl-[var(--radius-panel)] border-l border-border bg-background p-6 shadow-[var(--shadow-overlay)]',
           className
         )}
         {...props}

@@ -41,6 +41,11 @@
     outline-offset: 2px;
   }
 
+  /* The track lets the style's background through. */
+  main {
+    scrollbar-color: var(--input) transparent;
+  }
+
   /* Screen titles get focus by code (so screen readers start there); they are not controls. */
   h1[tabindex='-1']:focus {
     outline: none;
@@ -62,5 +67,88 @@
   body.capture-window,
   body.capture-window #root {
     height: auto;
+  }
+}
+
+/* Pieces whose look changes with the style. Values come from tokens.css. */
+@layer components {
+  .canvas {
+    background: var(--canvas);
+  }
+
+  .title-bar {
+    height: var(--title-bar);
+    app-region: drag;
+  }
+
+  .app-nav {
+    border-bottom: 1px solid var(--nav-line);
+  }
+
+  @media (min-width: 48.75rem) {
+    .app-nav {
+      border-right: 1px solid var(--nav-line);
+      border-bottom: 0;
+      border-top-right-radius: var(--radius-card);
+    }
+  }
+
+  .card {
+    padding: var(--card-padding);
+    border-radius: var(--radius-card);
+    background: var(--card);
+    box-shadow: var(--shadow-card);
+  }
+
+  .card-title {
+    font-size: var(--card-title-size);
+    line-height: var(--card-title-line);
+    font-weight: 600;
+  }
+
+  .hero {
+    padding: var(--hero-padding);
+    border-radius: var(--hero-radius);
+    background: var(--hero);
+    box-shadow: var(--hero-shadow);
+  }
+
+  .hero-bar {
+    --ring: var(--hero-ring);
+  }
+
+  .hero-title {
+    color: var(--hero-foreground);
+    font-size: var(--hero-title-size);
+    line-height: var(--hero-title-line);
+    font-weight: 600;
+  }
+
+  .hero-date {
+    color: var(--hero-muted);
+    font-size: var(--hero-date-size);
+    line-height: var(--hero-date-line);
+    font-weight: var(--hero-date-weight);
+  }
+
+  .hero-summary {
+    margin-top: 0.125rem;
+    color: var(--hero-muted);
+  }
+
+  .capture-panel {
+    padding: 1rem 1rem 0.5rem;
+    border-radius: var(--capture-radius);
+    background: var(--capture-background);
+    box-shadow: var(--capture-shadow);
+  }
+}
+
+/* In a card the edge already closes the list: the last line is redundant. Outside any
+   layer, so it wins over the border utilities of each row. */
+:is([data-theme='suave'], [data-theme='vivo']) .card {
+  & > ul > li:last-child,
+  & > table > tbody > tr:last-child {
+    border-bottom-color: transparent;
   }
 }

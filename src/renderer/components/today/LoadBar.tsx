@@ -54,7 +54,10 @@ export function LoadBar({ load }: { load: DayLoad }): React.JSX.Element {
         <p className="flex flex-wrap gap-x-4 gap-y-1 text-secondary text-muted-foreground">
           {groups.map((group, index) => (
             <span key={group.key} className="inline-flex items-center gap-1.5">
-              <span aria-hidden className={cn('size-2 rounded-[2px]', group.swatch)} />
+              <span
+                aria-hidden
+                className={cn('size-2 rounded-[var(--radius-swatch)]', group.swatch)}
+              />
               {group.label} {formatDuration(load.byGroup[group.key])}
               {index < groups.length - 1 ? ',' : ''}
             </span>

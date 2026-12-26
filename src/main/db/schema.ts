@@ -120,7 +120,9 @@ export const settings = sqliteTable(
   {
     id: integer('id').primaryKey().default(1),
     dailyCapacityMinutes: integer('daily_capacity_minutes').notNull().default(360),
-    captureShortcut: text('capture_shortcut').notNull().default('Control+Alt+Space')
+    captureShortcut: text('capture_shortcut').notNull().default('Control+Alt+Space'),
+    // Estilo visual. Sin CHECK: no obliga a recrear la tabla cuando se sume otro.
+    theme: text('theme').notNull().default('vivo')
   },
   (t) => [
     check('settings_single_row', sql`${t.id} = 1`),

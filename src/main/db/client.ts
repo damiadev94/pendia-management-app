@@ -61,7 +61,7 @@ export async function openDatabase(options: OpenDatabaseOptions): Promise<Opened
     if (pendingMigrations > 0) {
       migrate(db, { migrationsFolder })
     }
-    ensureSettingsRow(db)
+    ensureSettingsRow(sqlite)
 
     return { sqlite, db, appliedMigrations: pendingMigrations, preMigrationBackupPath }
   } catch (error) {
@@ -104,8 +104,9 @@ function hasAnyTable(sqlite: Database.Database): boolean {
   return row !== undefined
 }
 
-function ensureSettingsRow(db: AppDatabase): void {
-  db.insert(schema.settings).values({ id: 1 }).onConflictDoNothing().run()
+function ensureSettingsRow(sqlite: Database.Database): void {
+  // Plain SQL: every other column takes the default the database itself has.
+  sqlite.exec('INSERT OR IGNORE INTO settings (id) VALUES (1)')
 }
 
 // Local time, sortable: 2026-12-25-1352.

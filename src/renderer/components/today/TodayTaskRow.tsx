@@ -59,7 +59,10 @@ export function TodayTaskRow({
             <span className="inline-flex items-center gap-1.5">
               <span
                 aria-hidden
-                className={cn('size-2 rounded-[2px]', PROJECT_TYPE_SWATCH[task.project.type])}
+                className={cn(
+                  'size-2 rounded-[var(--radius-swatch)]',
+                  PROJECT_TYPE_SWATCH[task.project.type]
+                )}
               />
               {task.project.name}
               {task.stage && ` › ${task.stage.title}`}
@@ -71,7 +74,10 @@ export function TodayTaskRow({
           )}
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-1">{actions}</div>
+      {/* Quieter than the task: they are needed now and then, the task always. */}
+      <div className="flex flex-wrap items-center gap-1 [&_button]:px-3 [&_button]:text-secondary [&_button]:text-muted-foreground [&_button]:hover:text-foreground">
+        {actions}
+      </div>
     </li>
   )
 }

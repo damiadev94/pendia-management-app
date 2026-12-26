@@ -6,74 +6,29 @@ Alcance actual, etapa 1: Hoy, Proyectos, Detalle de proyecto, Bandeja y ventana 
 
 ## 1. Carácter
 
-Herramienta de trabajo sobria: paneles separados por líneas, mucho blanco, un dato grande por pantalla. El contenido va directo sobre el fondo.
+Herramienta de trabajo clara, con tres estilos visuales que se eligen en el menú, en "Estilo". Cambian el aspecto, nunca la estructura, los textos ni el comportamiento.
 
-**No usar:** tarjetas con sombra, degradados, bandas de color en los encabezados, emojis, íconos decorativos, mayúsculas sostenidas.
+- **Vivo** (por defecto): fondo neutro y tarjetas blancas; un solo bloque de color, la cabecera de Hoy.
+- **Suave:** degradado muy claro de fondo y tarjetas blancas que flotan.
+- **Clásico:** líneas y fondo liso, sin tarjetas ni sombras.
+
+**No usar:** más de un bloque de color por pantalla, texto sobre las zonas claras de un degradado, emojis, íconos decorativos, mayúsculas sostenidas.
 
 ## 2. Tokens
 
-Definirlos una sola vez, en `src/renderer/styles/tokens.css`. Los componentes nunca escriben un color hexadecimal.
+Viven en `src/renderer/styles/tokens.css`. Los componentes nunca escriben un color hexadecimal.
 
-```css
-@import "tailwindcss";
+`tokens.css` es la única fuente de los valores. `:root` es Clásico; `[data-theme='suave']` y `[data-theme='vivo']` cambian solo lo que difiere.
 
-:root {
-  /* Superficies */
-  --background: #FFFFFF;
-  --surface: #F3F4F6;      /* zona de captura, resumen */
-  --sidebar: #E9EBEF;
+Las piezas que cambian con el estilo usan clases de `app.css`: `canvas`, `card`, `card-title`, `hero` y `capture-panel`. Un componente nunca pregunta qué estilo está activo.
 
-  /* Texto */
-  --foreground: #15181E;
-  --muted-foreground: #505763;
-  --done: #6A717D;         /* solo sobre blanco */
+Para sumar un estilo: agregarlo a `THEMES` (`shared/domain.ts`), a `THEME_LABEL`, a `main/window-theme.ts` y a `tokens.css`, y a la lista de `e2e/theme.spec.ts`.
 
-  /* Líneas */
-  --border: #DDE0E6;       /* separa contenido, decorativa */
-  --input: #7B828E;        /* borde de todo control: mínimo 3:1 */
-
-  /* Acción y estado */
-  --primary: #15181E;
-  --primary-foreground: #FFFFFF;
-  --ring: #2F55D4;
-  --destructive: #B42318;
-  --warning: #A34E07;
-
-  /* Temas */
-  --trabajo: #2F55D4;
-  --propio: #6B4BB8;
-  --estudio: #0E6F67;
-  --plata: #A34E07;
-
-  --radius: 6px;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-surface: var(--surface);
-  --color-sidebar: var(--sidebar);
-  --color-foreground: var(--foreground);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-done: var(--done);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-ring: var(--ring);
-  --color-destructive: var(--destructive);
-  --color-warning: var(--warning);
-  --color-trabajo: var(--trabajo);
-  --color-propio: var(--propio);
-  --color-estudio: var(--estudio);
-  --color-plata: var(--plata);
-  --font-sans: "Geist", system-ui, sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, monospace;
-}
-```
+Contraste, en todos los estilos: texto 4,5:1; texto grande y bordes de controles 3:1. En la cabecera de Vivo el texto blanco va a la izquierda, sobre el violeta, y todo lo demás dentro del panel blanco.
 
 Los nombres son los que usa shadcn/ui. Si un componente pide otro (`--card`, `--popover`, `--accent`), apuntarlo a uno de estos; no inventar colores.
 
-Solo tema claro por ahora. El oscuro se resuelve después cambiando `:root`, por eso los colores no van sueltos.
+Los tres estilos son claros. Uno oscuro sería otro bloque en `tokens.css`.
 
 ### Tipografía
 
@@ -115,13 +70,14 @@ Botones, campos y opciones del menú: 44 px de alto. Filas de lista: 46 px o má
 - Inicial 1280 × 820, mínima 960 × 640.
 - El zoom con `Ctrl +` debe funcionar hasta 200 %. Al agrandar, el ancho útil baja a 640 px o menos.
 - Por debajo de 780 px útiles, el menú pasa a una barra horizontal arriba, de una línea, y las columnas se apilan. El menú nunca ocupa una pantalla entera.
+- La barra de título la pinta la app (40 px, `--title-bar`); Windows dibuja encima sus tres botones. Los paneles laterales empiezan debajo de ella.
 - El menú lateral mide el alto de la ventana y queda fijo; el contenido tiene su propio desplazamiento.
 
 ## 5. Pantallas
 
 ### Hoy
 
-Orden: captura, fecha con horas planificadas, "Las tres de hoy", "Si queda tiempo", "Quedó de antes".
+Orden: cabecera con la fecha y la captura, horas planificadas, "Las tres de hoy", "Si queda tiempo", "Quedó de antes".
 
 - **Barra de horas** con referencia escrita debajo: "Trabajo 2 h 45, Estudio 1 h, Otras 30 min". Si se pasa: "Te pasaste 45 min" en `--warning`.
 - **Las tres:** con tres elegidas, la acción "Priorizar" se deshabilita y explica "Ya elegiste tres".
