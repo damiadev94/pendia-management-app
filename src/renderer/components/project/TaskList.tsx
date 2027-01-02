@@ -71,6 +71,13 @@ export function TaskList({
   const setKind = useWrite('tasks:setKind')
   // Optimistic order while a drag is being saved.
   const [optimisticOrder, setOptimisticOrder] = useState<number[] | null>(null)
+  const savedOrder = tasks.map((task) => task.id).join()
+  const [lastSavedOrder, setLastSavedOrder] = useState(savedOrder)
+  // The list arrived again with its new order: from here on it shows what is saved.
+  if (savedOrder !== lastSavedOrder) {
+    setLastSavedOrder(savedOrder)
+    setOptimisticOrder(null)
+  }
   const pendingFocus = useRef<FocusTarget | null>(null)
 
   const ordered = optimisticOrder
@@ -115,7 +122,7 @@ export function TaskList({
     setOptimisticOrder(newOrder)
     reorder.mutate(
       { projectId, parentId, orderedTaskIds: newOrder },
-      { onSettled: () => setOptimisticOrder(null) }
+      { onError: () => setOptimisticOrder(null) }
     )
   }
 
@@ -182,9 +189,9 @@ export function TaskList({
                 isNextAction={task.id === nextActionId}
                 onConvert={parentId === null ? () => handleConvert(task) : undefined}
                 onMove={(direction) => handleMove(task.id, direction)}
-                onComplete={() => {
+                onComplete={(onFailed) => {
                   focusAfterLeaving(task.id)
-                  complete.mutate({ taskId: task.id })
+                  complete.mutate({ taskId: task.id }, { onError: onFailed })
                 }}
                 onDelete={() => {
                   focusAfterLeaving(task.id)

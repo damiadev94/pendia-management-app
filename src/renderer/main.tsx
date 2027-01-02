@@ -3,36 +3,43 @@ import './styles/app.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { App } from './App'
+import { AppError } from '@shared/errors'
+import { Root } from './Root'
+import { onUndoOffered } from './lib/api'
 import { showErrorNotice } from './lib/error-notices'
-import { applyTheme } from './lib/theme'
+import { applyTheme, lastTheme } from './lib/theme'
 import { offerUndo, onUndone } from './lib/undo'
 
-applyTheme(window.startup.theme)
+applyTheme(lastTheme())
 
-// Local database: no retries or refetch-on-focus; errors surface at once as fixed notices.
+/** A lost session is not a notice: the login screen takes over. */
+function notify(error: Error): void {
+  if (error instanceof AppError && error.code === 'SIGNED_OUT') return
+  showErrorNotice(error.message)
+}
+
 const queryClient = new QueryClient({
-  queryCache: new QueryCache({
-    onError: (error) => showErrorNotice(error.message)
-  }),
+  queryCache: new QueryCache({ onError: notify }),
   mutationCache: new MutationCache({
     onError: (error, _variables, _context, mutation) => {
       if (mutation.meta?.['inlineError'] === true) return
-      showErrorNotice(error.message)
+      notify(error)
     }
   }),
   defaultOptions: {
-    queries: { retry: false, refetchOnWindowFocus: false, staleTime: Infinity },
-    mutations: { retry: false }
+    queries: {
+      retry: false,
+      networkMode: 'always',
+      // Coming back to the page shows what changed meanwhile on another device.
+      refetchOnWindowFocus: 'always',
+      staleTime: Infinity
+    },
+    // Without connection fail at once: a paused write would look saved and be lost on reload.
+    mutations: { retry: false, networkMode: 'always' }
   }
 })
 
-// The capture window (or any other) changed data: refetch everything, it is local.
-window.events.onDataChanged(() => {
-  void queryClient.invalidateQueries()
-})
-
-window.events.onUndoOffered(offerUndo)
+onUndoOffered(offerUndo)
 onUndone(() => {
   void queryClient.invalidateQueries()
 })
@@ -45,7 +52,7 @@ if (!rootElement) {
 createRoot(rootElement).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <App />
+      <Root />
     </QueryClientProvider>
   </StrictMode>
 )

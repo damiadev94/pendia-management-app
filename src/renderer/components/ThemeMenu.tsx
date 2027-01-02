@@ -26,7 +26,7 @@ export function ThemeMenu(): React.JSX.Element {
           className="nav-item justify-start gap-3 px-3 font-normal nav:w-full"
         >
           <PaletteIcon aria-hidden />
-          Estilo
+          <span className="max-sm:sr-only">Estilo</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">

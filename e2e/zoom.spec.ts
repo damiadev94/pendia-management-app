@@ -19,17 +19,6 @@ test.afterEach(async () => {
   await running.close()
 })
 
-async function setZoom(running: RunningApp, factor: number): Promise<void> {
-  await running.app.evaluate(({ BrowserWindow }, zoom) => {
-    const window = BrowserWindow.getAllWindows().find(
-      (candidate) => candidate.getTitle() === 'Organizador'
-    )
-    window?.setSize(1280, 820)
-    window?.webContents.setZoomFactor(zoom)
-  }, factor)
-  await running.page.waitForTimeout(300)
-}
-
 /** Nothing cut off sideways: no horizontal scroll in the page or the content area. */
 async function expectNoHorizontalOverflow(page: Page): Promise<void> {
   const overflow = await page.evaluate(() => {
@@ -49,14 +38,14 @@ test('200 % zoom in a 1280 window: menu on top, nothing cut', async () => {
   ])
   await seedProject(running.page, { type: 'propio', name: 'Casa' })
   await reloadApp(running.page)
-  await setZoom(running, 2)
+  // At 200 % the browser gives the page half the width and height.
+  await running.page.setViewportSize({ width: 640, height: 410 })
   const { page } = running
 
   await goToProjects(page)
   const nav = page.getByRole('navigation', { name: 'Secciones' })
   const navBox = await nav.boundingBox()
-  // Right under the title bar (40 px of the window, 20 of the zoomed page).
-  expect(navBox?.y).toBeLessThanOrEqual(40)
+  expect(navBox?.y).toBe(0)
   expect(navBox?.height).toBeLessThan(100) // one line on top, not a full-height column
   await expectNoHorizontalOverflow(page)
   await saveScreenshot(page, 'zoom-200-proyectos')

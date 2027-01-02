@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { PROJECT_STATUS, PROJECT_TYPES, type ProjectStatus } from '@shared/domain'
 import { EmptyState } from '@renderer/components/EmptyState'
+import { Loading } from '@renderer/components/Loading'
 import { NewProjectDialog } from '@renderer/components/projects/NewProjectDialog'
 import { ProjectsTable } from '@renderer/components/projects/ProjectsTable'
 import { TypeLabel } from '@renderer/components/TypeLabel'
@@ -33,7 +34,7 @@ export function ProyectosScreen({
   onNavigate
 }: ProyectosScreenProps): React.JSX.Element {
   const [status, setStatus] = useState<ProjectStatus>('activo')
-  const { data: counts } = useProjectCounts()
+  const { data: counts, isError } = useProjectCounts()
   const { data: projects } = useProjects(status)
   const titleRef = useRef<HTMLHeadingElement>(null)
   useFocusOnMount(titleRef, focusProjectId === undefined)
@@ -69,7 +70,9 @@ export function ProyectosScreen({
       </div>
 
       {/* Wait for the counts: drawing the wrong layout first would move focus away. */}
-      {counts === undefined ? null : isFirstUse ? (
+      {counts === undefined ? (
+        !isError && <Loading />
+      ) : isFirstUse ? (
         <EmptyState
           message="Empezá por un proyecto que tengas entre manos."
           action={newProjectButton}

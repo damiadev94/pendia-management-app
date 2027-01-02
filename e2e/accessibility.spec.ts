@@ -44,7 +44,7 @@ test('one project, its detail, menu and delete dialog', async () => {
   await reloadApp(page)
   await goToProjects(page)
 
-  await expect(page.getByText('Sin próxima acción')).toBeVisible()
+  await expect(page.getByText('Sin próxima acción').filter({ visible: true })).toBeVisible()
   await expectNoAxeViolations(page, 'Proyectos with data')
   await saveScreenshot(page, 'proyectos')
   await saveGrayscaleScreenshot(page, 'proyectos')

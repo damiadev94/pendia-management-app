@@ -1,9 +1,10 @@
 out
+.vercel
 dist
 pnpm-lock.yaml
 LICENSE.md
 tsconfig.json
 tsconfig.*.json
-src/main/db/migrations
+src/server/db/migrations
 CLAUDE.md
 DESIGN.md

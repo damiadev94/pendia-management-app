@@ -6,12 +6,12 @@ import {
   type UseQueryResult
 } from '@tanstack/react-query'
 import type { ProjectStatus } from '@shared/domain'
-import type { IpcChannel, IpcInput, IpcOutput } from '@shared/ipc'
+import type { RpcChannel, RpcInput, RpcOutput } from '@shared/rpc'
 import type { ProjectCounts, ProjectDetail, ProjectSummary, TaskStage } from '@shared/types'
 import { callApi } from '../lib/api'
 
-// Every write invalidates all data (projects, Hoy): the database is local, refetching is
-// instant, and it keeps derived values (next action R3, counts, day load R7) computed by main.
+// Every write invalidates all data (projects, Hoy): only what is on screen is fetched again,
+// and derived values (next action R3, counts, day load R7) stay computed by the server.
 const PROJECTS_KEY = ['projects'] as const
 
 export const projectKeys = {
@@ -57,13 +57,13 @@ interface WriteOptions {
 }
 
 /** A mutation over one channel that refreshes all data when it settles. */
-export function useWrite<C extends IpcChannel>(
+export function useWrite<C extends RpcChannel>(
   channel: C,
   options: WriteOptions = {}
-): UseMutationResult<IpcOutput<C>, Error, IpcInput<C>> {
+): UseMutationResult<RpcOutput<C>, Error, RpcInput<C>> {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: IpcInput<C>) => callApi(channel, input),
+    mutationFn: (input: RpcInput<C>) => callApi(channel, input),
     meta: { inlineError: options.inlineError ?? false },
     // Not awaited: the caller's own callbacks must not wait for (or be dropped by) the refetch.
     onSettled: () => {

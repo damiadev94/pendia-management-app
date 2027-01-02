@@ -1,27 +1,22 @@
 {
   "extends": "@electron-toolkit/tsconfig/tsconfig.node.json",
   "include": [
-    "electron.vite.config.*",
+    "vite.config.ts",
     "drizzle.config.ts",
     "vitest.config.mts",
-    "src/main/**/*",
-    "src/preload/**/*",
+    "scripts/**/*",
+    "src/server/**/*",
     "src/shared/**/*",
     "tests/**/*"
   ],
   "compilerOptions": {
     "composite": true,
-    "types": [
-      "electron-vite/node",
-      "node"
-    ],
+    "types": ["node"],
     "noImplicitAny": true,
     "noUncheckedIndexedAccess": true,
     "baseUrl": ".",
     "paths": {
-      "@shared/*": [
-        "src/shared/*"
-      ]
+      "@shared/*": ["src/shared/*"]
     }
   }
 }

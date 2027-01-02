@@ -69,9 +69,7 @@ test('choose tasks with the keyboard, prioritize up to three, go over capacity',
   // R2: three priorities; the fourth button explains why it does nothing.
   for (const title of ['Wireframe', 'Unidad 3', 'Pintar']) {
     await page.getByRole('button', { name: `Priorizar «${title}»` }).click()
-    await expect(
-      page.getByRole('region', { name: 'Las tres de hoy' }).getByText(title)
-    ).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Prioridad' }).getByText(title)).toBeVisible()
   }
   const fourth = page.getByRole('button', { name: 'Priorizar «Escribir»' })
   await expect(fourth).toHaveAttribute('aria-disabled', 'true')
@@ -80,9 +78,7 @@ test('choose tasks with the keyboard, prioritize up to three, go over capacity',
   await fourth.focus()
   await expect(fourth).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(
-    page.getByRole('region', { name: 'Las tres de hoy' }).getByRole('listitem')
-  ).toHaveCount(3)
+  await expect(page.getByRole('region', { name: 'Prioridad' }).getByRole('listitem')).toHaveCount(3)
 
   await expectNoAxeViolations(page, 'Hoy full')
   await saveScreenshot(page, 'hoy')
@@ -147,7 +143,7 @@ test('right column: due soon and projects without a next action', async () => {
 })
 
 test('200 % zoom: Hoy without horizontal scroll', async () => {
-  const { page, app } = running
+  const { page } = running
   const project = await seedProject(page, { type: 'trabajo', name: 'Landing' })
   await seedTask(page, {
     projectId: project,
@@ -157,14 +153,8 @@ test('200 % zoom: Hoy without horizontal scroll', async () => {
   })
   await seedTask(page, { projectId: project, title: 'Llamar a Ana', plannedFor: YESTERDAY })
   await reloadApp(page)
-  await app.evaluate(({ BrowserWindow }) => {
-    const window = BrowserWindow.getAllWindows().find(
-      (candidate) => candidate.getTitle() === 'Organizador'
-    )
-    window?.setSize(1280, 820)
-    window?.webContents.setZoomFactor(2)
-  })
-  await page.waitForTimeout(300)
+  // At 200 % the browser gives the page half the width and height.
+  await page.setViewportSize({ width: 640, height: 410 })
 
   const overflow = await page.evaluate(() => {
     const main = document.querySelector('main')

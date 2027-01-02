@@ -49,7 +49,7 @@ async function tabTo(page: Page, accessibleName: string, maxSteps = 25): Promise
 test('create a project and work its tasks without the mouse', async () => {
   const { page } = running
 
-  await page.keyboard.press('Control+2')
+  await page.keyboard.press('Alt+2')
   await expect(page.getByRole('heading', { level: 1, name: 'Proyectos' })).toBeFocused()
   await tabTo(page, 'Nuevo proyecto')
   await page.keyboard.press('Enter')
@@ -104,10 +104,10 @@ test('create a project and work its tasks without the mouse', async () => {
   await expect(page.getByRole('cell', { name: '1 de 3' })).toBeVisible()
 })
 
-test('Ctrl+1 and Ctrl+2 switch screens', async () => {
+test('Alt+1 and Alt+2 switch screens', async () => {
   const { page } = running
-  await page.keyboard.press('Control+2')
+  await page.keyboard.press('Alt+2')
   await expect(page.getByRole('heading', { level: 1, name: 'Proyectos' })).toBeFocused()
-  await page.keyboard.press('Control+1')
+  await page.keyboard.press('Alt+1')
   await expect(page.getByRole('heading', { level: 1, name: 'Hoy' })).toBeFocused()
 })

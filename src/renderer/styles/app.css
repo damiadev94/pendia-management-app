@@ -31,6 +31,14 @@
     height: 100%;
   }
 
+  /* iOS zooms into any field whose text is smaller than 16 px. */
+  @media (pointer: coarse) {
+    :root {
+      --text-body: 1rem;
+      --text-body--line-height: 1.5rem;
+    }
+  }
+
   body {
     @apply bg-background font-sans text-body text-foreground antialiased;
   }
@@ -62,23 +70,12 @@
   }
 }
 
-/* The capture window measures its content to size itself: no full-height root there. */
-@layer base {
-  body.capture-window,
-  body.capture-window #root {
-    height: auto;
-  }
-}
-
 /* Pieces whose look changes with the style. Values come from tokens.css. */
 @layer components {
   .canvas {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+      env(safe-area-inset-left);
     background: var(--canvas);
-  }
-
-  .title-bar {
-    height: var(--title-bar);
-    app-region: drag;
   }
 
   .app-nav {
@@ -90,6 +87,16 @@
       border-right: 1px solid var(--nav-line);
       border-bottom: 0;
       border-top-right-radius: var(--radius-card);
+    }
+  }
+
+  .loading {
+    animation: appear 1ms 300ms both;
+  }
+
+  @keyframes appear {
+    from {
+      visibility: hidden;
     }
   }
 
@@ -141,6 +148,21 @@
     border-radius: var(--capture-radius);
     background: var(--capture-background);
     box-shadow: var(--capture-shadow);
+  }
+
+  @media (width < 40rem) {
+    .hero {
+      padding: min(var(--hero-padding), 1.25rem);
+    }
+
+    .hero-date {
+      font-size: min(var(--hero-date-size), 1.75rem);
+      line-height: min(var(--hero-date-line), 2.125rem);
+    }
+
+    .card {
+      padding: min(var(--card-padding), 1.25rem);
+    }
   }
 }
 

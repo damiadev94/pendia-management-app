@@ -2,7 +2,7 @@
 
 Leer junto con `CLAUDE.md`. Las capturas del diseño muestran la composición. **Si una captura y este archivo no coinciden, manda este archivo**: ya incluye las correcciones de la auditoría.
 
-Alcance actual, etapa 1: Hoy, Proyectos, Detalle de proyecto, Bandeja y ventana de captura.
+Alcance actual, etapa 1: Entrar, Hoy, Proyectos, Detalle de proyecto y Bandeja.
 
 ## 1. Carácter
 
@@ -22,7 +22,7 @@ Viven en `src/renderer/styles/tokens.css`. Los componentes nunca escriben un col
 
 Las piezas que cambian con el estilo usan clases de `app.css`: `canvas`, `card`, `card-title`, `hero` y `capture-panel`. Un componente nunca pregunta qué estilo está activo.
 
-Para sumar un estilo: agregarlo a `THEMES` (`shared/domain.ts`), a `THEME_LABEL`, a `main/window-theme.ts` y a `tokens.css`, y a la lista de `e2e/theme.spec.ts`.
+Para sumar un estilo: agregarlo a `THEMES` (`shared/domain.ts`), a `THEME_LABEL` y a `tokens.css`, y a la lista de `e2e/theme.spec.ts`.
 
 Contraste, en todos los estilos: texto 4,5:1; texto grande y bordes de controles 3:1. En la cabecera de Vivo el texto blanco va a la izquierda, sobre el violeta, y todo lo demás dentro del panel blanco.
 
@@ -43,7 +43,7 @@ Geist, instalada en la app (`@fontsource-variable/geist`), no desde internet.
 | Texto | 15 / 22 | 400 |
 | Secundario | 13 / 19 | 400 |
 
-13 px es el mínimo. Tamaños en `rem`. Números en columnas: `tabular-nums` y alineados a la derecha.
+13 px es el mínimo. Con pantalla táctil el texto sube a 16 px: por debajo, iOS agranda la página al tocar un campo. Tamaños en `rem`. Números en columnas: `tabular-nums` y alineados a la derecha.
 
 ### Espacio
 
@@ -62,25 +62,30 @@ Botones, campos y opciones del menú: 44 px de alto. Filas de lista: 46 px o má
 5. **Un botón dice lo que hace, nunca el estado.** Si algo está hecho o no, usar una casilla.
 6. **El azul subrayado es para enlaces.** Un texto de color sin subrayado no se puede tocar.
 7. **Guardado automático**, sin botón. Si falla, un aviso fijo: qué pasó y qué hacer.
-8. **Sin pantallas de carga:** la base es local. Si algo tarda más de 300 ms, texto "Cargando".
+8. **Sin pantallas de carga.** La base está en internet: lo que se toca cambia en el momento (casilla, orden) y se confirma cuando el servidor responde; si falla, vuelve atrás con un aviso. Si una pantalla tarda más de 300 ms, texto "Cargando".
 9. **Animaciones** solo para mostrar que algo entró o salió, de 150 ms. Con `prefers-reduced-motion`, ninguna.
 
 ## 4. Ventana y tamaños
 
-- Inicial 1280 × 820, mínima 960 × 640.
+- De 375 px (celular) en adelante. Referencia de escritorio: 1280 × 820.
+- Por debajo de 640 px: los botones de cada fila van debajo del título, y en la tabla de proyectos la próxima acción y la fecha van debajo del nombre.
 - El zoom con `Ctrl +` debe funcionar hasta 200 %. Al agrandar, el ancho útil baja a 640 px o menos.
 - Por debajo de 780 px útiles, el menú pasa a una barra horizontal arriba, de una línea, y las columnas se apilan. El menú nunca ocupa una pantalla entera.
-- La barra de título la pinta la app (40 px, `--title-bar`); Windows dibuja encima sus tres botones. Los paneles laterales empiezan debajo de ella.
+- El botón "atrás" del navegador y del celular vuelve a la pantalla anterior: cada pantalla tiene su dirección.
 - El menú lateral mide el alto de la ventana y queda fijo; el contenido tiene su propio desplazamiento.
 
 ## 5. Pantallas
 
+### Entrar
+
+Email, contraseña y "Entrar", en una tarjeta. Sin registro ni "Olvidé mi contraseña": la cuenta se maneja con `npm run preparar`. El error no dice cuál de los dos datos falló.
+
 ### Hoy
 
-Orden: cabecera con la fecha y la captura, horas planificadas, "Las tres de hoy", "Si queda tiempo", "Quedó de antes".
+Orden: cabecera con la fecha y la captura, horas planificadas, "Prioridad", "Si queda tiempo", "Quedó de antes".
 
 - **Barra de horas** con referencia escrita debajo: "Trabajo 2 h 45, Estudio 1 h, Otras 30 min". Si se pasa: "Te pasaste 45 min" en `--warning`.
-- **Las tres:** con tres elegidas, la acción "Priorizar" se deshabilita y explica "Ya elegiste tres".
+- **Prioridad:** hasta tres tareas. Con tres elegidas, la acción "Priorizar" se deshabilita y explica "Ya elegiste tres".
 - **Agregar a Hoy:** botón "Elegir tareas" que abre un panel con las próximas acciones de cada proyecto. Una subtarea muestra "Proyecto › Estadio".
 - **Quedó de antes:** cada tarea ofrece "Hoy", "Otro día" y "Borrar".
 - **Columna derecha:** en la etapa 1 muestra "Vence pronto" (7 días) y los proyectos sin próxima acción. Nada de plata ni estudio.
@@ -89,11 +94,11 @@ Orden: cabecera con la fecha y la captura, horas planificadas, "Las tres de hoy"
 
 Se abre desde Hoy con el botón "Bandeja, 3 sin ordenar" y desde el aviso al guardar. Panel lateral, una anotación por vez: el texto original, lo que la app entendió en campos editables, y las acciones "Crear tarea", "Dejar para después" y "Borrar". `Enter` acepta y pasa a la siguiente.
 
-### Ventana de captura
+### Captura
 
-Ventana chica, sin marco, centrada: 640 px de ancho. Un campo y una línea con lo que se entendió. `Enter` guarda y cierra, `Esc` cierra y conserva el texto. Al escribir `@` lista los proyectos. Ayuda siempre visible: "@proyecto, mañana, 30m".
+En la cabecera de Hoy: un campo y una línea con lo que se entendió. `Enter` guarda. Al escribir `@` lista los proyectos. Ayuda siempre visible: "@proyecto, mañana, 30m". Si no se pudo guardar, el texto sigue en el campo.
 
-Texto de la caja en Hoy: "Anotá lo que sea. Después lo ordenás en la bandeja."
+Texto de la caja: "Anotá lo que sea. Después lo ordenás en la bandeja."
 
 ### Proyectos
 
@@ -132,8 +137,7 @@ Una tabla real (`<table>`) por tipo: Proyecto, Próxima acción, Fecha y Tareas 
 
 | Tecla | Acción |
 |---|---|
-| `Ctrl+Alt+Espacio` | Capturar desde cualquier programa |
-| `Ctrl+1`, `Ctrl+2` | Hoy, Proyectos |
+| `Alt+1`, `Alt+2` | Hoy, Proyectos (`Ctrl+1` cambia de pestaña en el navegador) |
 | `Ctrl+K` | Buscar proyectos y tareas |
 | `Ctrl+Z` | Deshacer |
 | `Espacio` | Completar la tarea con foco |
@@ -143,7 +147,7 @@ Una tabla real (`<table>`) por tipo: Proyecto, Próxima acción, Fecha y Tareas 
 
 Español rioplatense, cortos. Botones con verbo: "Guardar", "Agregar tarea". La misma acción se llama siempre igual. Fechas "Vie 15 ene". Plata "$ 45.000". Duración "2 h 15".
 
-Los errores dicen qué pasó y qué hacer: "No pude guardar la copia de hoy: el disco está lleno. Liberá espacio y volvé a intentar."
+Los errores dicen qué pasó y qué hacer: "No hay conexión con Pendia. Revisá internet y volvé a intentar."
 
 ## 9. Para las etapas siguientes
 
@@ -158,6 +162,7 @@ Los errores dicen qué pasó y qué hacer: "No pude guardar la copia de hoy: el 
 - [ ] `@axe-core/playwright` sin errores de WCAG 2.2 A y AA.
 - [ ] Recorrida completa sin mouse, con el foco siempre visible.
 - [ ] Zoom 200 % en la ventana de 1280: nada cortado ni tapado.
+- [ ] En un celular de 375 px: entra todo, sin desplazamiento horizontal.
 - [ ] Captura en escala de grises: se sigue entendiendo todo.
 - [ ] Probada vacía, con un dato, con 50 y con un nombre de 80 caracteres.
 - [ ] Ningún color hexadecimal fuera de `tokens.css`.

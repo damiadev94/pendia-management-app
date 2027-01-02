@@ -67,7 +67,7 @@ export function StageRow({
       )}
     >
       <div
-        className="flex min-h-row items-center gap-2 py-1"
+        className="flex min-h-row items-center gap-2 py-1 max-sm:flex-wrap"
         onKeyDown={(event) => {
           if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return
           event.preventDefault()
@@ -98,7 +98,7 @@ export function StageRow({
           <ChevronRightIcon aria-hidden className={cn(expanded && 'rotate-90')} />
         </Button>
 
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 max-sm:basis-[calc(100%-6rem)]">
           <InlineEditableText
             value={stage.title}
             label="Estadio"
@@ -119,30 +119,32 @@ export function StageRow({
           )}
         </div>
 
-        {pendingMinutes > 0 && (
-          <span className="shrink-0 text-secondary text-muted-foreground tabular-nums">
-            Quedan {formatDuration(pendingMinutes)}
-          </span>
-        )}
+        <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-end">
+          {pendingMinutes > 0 && (
+            <span className="shrink-0 text-secondary text-muted-foreground tabular-nums">
+              Quedan {formatDuration(pendingMinutes)}
+            </span>
+          )}
 
-        {isEmpty && (
-          <Button
-            variant="ghost"
-            size="icon"
-            data-focus-slot="convert"
-            aria-label={`Convertir «${stage.title}» en paso`}
-            title="Convertir en paso"
-            onClick={onConvert}
-          >
-            <ListIcon aria-hidden />
-          </Button>
-        )}
+          {isEmpty && (
+            <Button
+              variant="ghost"
+              size="icon"
+              data-focus-slot="convert"
+              aria-label={`Convertir «${stage.title}» en paso`}
+              title="Convertir en paso"
+              onClick={onConvert}
+            >
+              <ListIcon aria-hidden />
+            </Button>
+          )}
 
-        <DeleteStageButton stage={stage} onDeleting={onDeleting} />
+          <DeleteStageButton stage={stage} onDeleting={onDeleting} />
+        </div>
       </div>
 
       {expanded && (
-        <div id={`${id}-subtasks`} className="grid gap-2 pb-3 pl-10">
+        <div id={`${id}-subtasks`} className="grid gap-2 pb-3 pl-10 max-sm:pl-3">
           {pending.length > 0 && (
             <TaskList
               projectId={projectId}

@@ -1,4 +1,5 @@
 import { CalendarIcon, LayersIcon, type LucideIcon } from 'lucide-react'
+import { AccountMenu } from './AccountMenu'
 import { ThemeMenu } from './ThemeMenu'
 
 export type Screen = 'hoy' | 'proyectos'
@@ -12,8 +13,8 @@ interface NavItem {
 
 // Stage 1 shows only these two sections (CLAUDE.md "Interfaz").
 const NAV_ITEMS: readonly NavItem[] = [
-  { screen: 'hoy', label: 'Hoy', shortcut: 'Ctrl+1', icon: CalendarIcon },
-  { screen: 'proyectos', label: 'Proyectos', shortcut: 'Ctrl+2', icon: LayersIcon }
+  { screen: 'hoy', label: 'Hoy', shortcut: 'Alt+1', icon: CalendarIcon },
+  { screen: 'proyectos', label: 'Proyectos', shortcut: 'Alt+2', icon: LayersIcon }
 ]
 
 interface AppNavProps {
@@ -36,7 +37,7 @@ export function AppNav({ current, onNavigate }: AppNavProps): React.JSX.Element 
               <button
                 type="button"
                 aria-current={isCurrent ? 'page' : undefined}
-                aria-keyshortcuts={item.shortcut.replace('Ctrl', 'Control')}
+                aria-keyshortcuts={item.shortcut}
                 onClick={() => onNavigate(item.screen)}
                 className={[
                   'flex h-control w-full items-center justify-between gap-6 rounded-[var(--radius)] px-3 text-left',
@@ -57,7 +58,10 @@ export function AppNav({ current, onNavigate }: AppNavProps): React.JSX.Element 
           )
         })}
       </ul>
-      <ThemeMenu />
+      <div className="flex gap-1 nav:flex-col">
+        <ThemeMenu />
+        <AccountMenu />
+      </div>
     </nav>
   )
 }
