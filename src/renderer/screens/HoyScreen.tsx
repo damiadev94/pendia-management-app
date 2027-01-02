@@ -5,6 +5,7 @@ import { formatDuration, plural } from '@shared/format'
 import type { TodayTask } from '@shared/types'
 import { CaptureBox } from '@renderer/components/capture/CaptureBox'
 import { EmptyState } from '@renderer/components/EmptyState'
+import { Loading } from '@renderer/components/Loading'
 import { InboxSheet } from '@renderer/components/inbox/InboxSheet'
 import { ChooseTasksSheet } from '@renderer/components/today/ChooseTasksSheet'
 import { LoadBar } from '@renderer/components/today/LoadBar'
@@ -20,7 +21,7 @@ import { useTodayView } from '@renderer/queries/today'
 
 export function HoyScreen({ onNavigate }: { onNavigate: Navigate }): React.JSX.Element {
   const today = useToday()
-  const { data: view } = useTodayView(today)
+  const { data: view, isError } = useTodayView(today)
   const titleRef = useRef<HTMLHeadingElement>(null)
   useFocusOnMount(titleRef)
   const limitNoteId = useId()
@@ -81,7 +82,13 @@ export function HoyScreen({ onNavigate }: { onNavigate: Navigate }): React.JSX.E
     </div>
   )
 
-  if (!view) return <section aria-label="Hoy">{header}</section>
+  if (!view)
+    return (
+      <section aria-label="Hoy">
+        {header}
+        {!isError && <Loading />}
+      </section>
+    )
 
   const plannedToday = [...view.top, ...view.others]
   const topIsFull = view.top.length >= MAX_TOP_TASKS_PER_DAY
@@ -125,7 +132,7 @@ export function HoyScreen({ onNavigate }: { onNavigate: Navigate }): React.JSX.E
           {view.top.length > 0 && (
             <section aria-labelledby="top-title" className="card">
               <h2 id="top-title" className="card-title mb-2">
-                Las tres de hoy
+                Prioridad
               </h2>
               <ul id="today-top" className="border-t border-border">
                 {view.top.map((task) => (
@@ -137,13 +144,13 @@ export function HoyScreen({ onNavigate }: { onNavigate: Navigate }): React.JSX.E
                       <>
                         <Button
                           variant="ghost"
-                          aria-label={`Quitar de las tres «${task.title}»`}
+                          aria-label={`Quitar prioridad a «${task.title}»`}
                           onClick={(event) => {
                             keepFocusInList(event)
                             clearTop.mutate({ taskId: task.id })
                           }}
                         >
-                          Quitar de las tres
+                          Quitar prioridad
                         </Button>
                         {removeFromToday(task)}
                       </>

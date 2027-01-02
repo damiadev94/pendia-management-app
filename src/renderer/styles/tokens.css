@@ -65,9 +65,6 @@
   --capture-background: var(--surface);
   --capture-radius: var(--radius);
   --capture-shadow: none;
-
-  /* Alto de la barra de título: lo da Windows y sigue el zoom. */
-  --title-bar: env(titlebar-area-height, 2.5rem);
 }
 
 /* Suave: fondo con un degradado muy claro y tarjetas blancas que flotan. */

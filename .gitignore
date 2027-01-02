@@ -1,11 +1,15 @@
 node_modules
+.vercel
 dist
 out
 .DS_Store
 .eslintcache
 *.log*
 
-# Local data: never commit the database or its backups
+# Secrets and personal data: never commit them (the repo is public)
+.env*
+!.env.ejemplo
+pendia-*.json
 datos/
 *.db
 *.db-wal

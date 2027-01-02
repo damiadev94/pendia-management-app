@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { GripVerticalIcon, LayersIcon, Trash2Icon } from 'lucide-react'
@@ -16,7 +17,8 @@ interface TaskRowProps {
   /** Turns it into an estadio. Absent for subtasks: there is one level only. */
   onConvert?: () => void
   onMove: (direction: MoveDirection) => void
-  onComplete: () => void
+  /** `onFailed` is called if it could not be saved: the row goes back to pending. */
+  onComplete: (onFailed: () => void) => void
   onDelete: () => void
 }
 
@@ -29,6 +31,8 @@ export function TaskRow({
   onDelete
 }: TaskRowProps): React.JSX.Element {
   const update = useWrite('tasks:update')
+  // Checked at once; the row leaves the list when the server answers.
+  const [completing, setCompleting] = useState(false)
   const {
     attributes,
     listeners,
@@ -52,7 +56,7 @@ export function TaskRow({
         onMove(event.key === 'ArrowUp' ? 'up' : 'down')
       }}
       className={cn(
-        'flex min-h-row items-center gap-2 border-b border-border bg-background py-1',
+        'flex min-h-row items-center gap-2 max-sm:flex-wrap border-b border-border bg-background py-1',
         isDragging && 'relative z-10 border-y border-input'
       )}
     >
@@ -70,12 +74,17 @@ export function TaskRow({
 
       <Checkbox
         data-focus-slot="checkbox"
-        checked={false}
-        onCheckedChange={onComplete}
+        checked={completing}
+        onCheckedChange={() => {
+          if (completing) return
+          setCompleting(true)
+          onComplete(() => setCompleting(false))
+        }}
         aria-label={`Completar «${task.title}»`}
       />
 
-      <div className="flex min-w-0 flex-1 items-center gap-2">
+      {/* On a phone the title takes the first line and the controls go under it. */}
+      <div className="flex min-w-0 flex-1 items-center gap-2 max-sm:basis-[calc(100%-4.5rem)]">
         <InlineEditableText
           value={task.title}
           label="Tarea"
@@ -90,36 +99,38 @@ export function TaskRow({
         )}
       </div>
 
-      <DurationField
-        minutes={task.estimatedMinutes}
-        label={`Duración de «${task.title}», en minutos`}
-        onSave={(estimatedMinutes) =>
-          update.mutate({ taskId: task.id, changes: { estimatedMinutes } })
-        }
-      />
+      <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-end">
+        <DurationField
+          minutes={task.estimatedMinutes}
+          label={`Duración de «${task.title}», en minutos`}
+          onSave={(estimatedMinutes) =>
+            update.mutate({ taskId: task.id, changes: { estimatedMinutes } })
+          }
+        />
 
-      {onConvert && (
+        {onConvert && (
+          <Button
+            variant="ghost"
+            size="icon"
+            data-focus-slot="convert"
+            aria-label={`Convertir «${task.title}» en estadio`}
+            title="Convertir en estadio"
+            onClick={onConvert}
+          >
+            <LayersIcon aria-hidden />
+          </Button>
+        )}
+
         <Button
           variant="ghost"
           size="icon"
-          data-focus-slot="convert"
-          aria-label={`Convertir «${task.title}» en estadio`}
-          title="Convertir en estadio"
-          onClick={onConvert}
+          data-focus-slot="delete"
+          aria-label={`Borrar «${task.title}»`}
+          onClick={onDelete}
         >
-          <LayersIcon aria-hidden />
+          <Trash2Icon aria-hidden />
         </Button>
-      )}
-
-      <Button
-        variant="ghost"
-        size="icon"
-        data-focus-slot="delete"
-        aria-label={`Borrar «${task.title}»`}
-        onClick={onDelete}
-      >
-        <Trash2Icon aria-hidden />
-      </Button>
+      </div>
     </li>
   )
 }

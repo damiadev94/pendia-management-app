@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Loading } from '@renderer/components/Loading'
 import { AddTaskField } from '@renderer/components/project/AddTaskField'
 import { CopyStagesDialog } from '@renderer/components/project/CopyStagesDialog'
 import { Button } from '@renderer/components/ui/button'
@@ -23,7 +24,7 @@ export function ProjectScreen({
   focusAddTask,
   focusTaskId,
   onNavigate
-}: ProjectScreenProps): React.JSX.Element | null {
+}: ProjectScreenProps): React.JSX.Element {
   const { data, isError } = useProjectDetail(projectId)
   const addTaskRef = useRef<HTMLInputElement>(null)
   const goBack = (): void => onNavigate({ screen: 'proyectos', focusProjectId: projectId })
@@ -63,7 +64,7 @@ export function ProjectScreen({
       </button>
     )
   }
-  if (!data) return null
+  if (!data) return <Loading />
 
   const { project, pendingTasks, doneTasks, nextActionId } = data
   const hasNoTasks = pendingTasks.length === 0 && doneTasks.length === 0

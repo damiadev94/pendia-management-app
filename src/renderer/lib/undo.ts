@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { callApi } from './api'
 
-// The undo notice (DESIGN.md §3.3). Main keeps what can be undone; this store only holds
+// The undo notice (DESIGN.md §3.3). The server keeps what can be undone; this store only holds
 // what the notice shows. A tiny external store, like the error notices.
 
 export interface UndoNoticeState {

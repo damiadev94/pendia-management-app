@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { formatShortDay } from '@shared/dates'
 import { formatDuration } from '@shared/format'
 import type { TodayTask } from '@shared/types'
@@ -9,7 +9,7 @@ import { useWrite } from '@renderer/queries/projects'
 
 interface TodayTaskRowProps {
   task: TodayTask
-  /** Larger text for "Las tres". */
+  /** Larger text for "Prioridad". */
   prominent?: boolean
   /** Show the day it was planned for (in "Quedó de antes"). */
   showPlannedDay?: boolean
@@ -27,7 +27,18 @@ export function TodayTaskRow({
 }: TodayTaskRowProps): React.JSX.Element {
   const complete = useWrite('tasks:complete')
   const reopen = useWrite('tasks:reopen')
-  const done = task.doneAt !== null
+  const savedDone = task.doneAt !== null
+  // Shows the new state at once; the saved one takes over when it changes (or if it failed).
+  const [requestedFrom, setRequestedFrom] = useState<boolean | null>(null)
+  if (requestedFrom !== null && requestedFrom !== savedDone) setRequestedFrom(null)
+  const done = requestedFrom === savedDone ? !savedDone : savedDone
+
+  function toggle(): void {
+    if (requestedFrom !== null) return
+    setRequestedFrom(savedDone)
+    const change = savedDone ? reopen : complete
+    change.mutate({ taskId: task.id }, { onError: () => setRequestedFrom(null) })
+  }
 
   return (
     <li
@@ -38,9 +49,7 @@ export function TodayTaskRow({
         <Checkbox
           data-focus-slot="checkbox"
           checked={done}
-          onCheckedChange={() =>
-            done ? reopen.mutate({ taskId: task.id }) : complete.mutate({ taskId: task.id })
-          }
+          onCheckedChange={toggle}
           aria-label={done ? `Reabrir «${task.title}»` : `Completar «${task.title}»`}
         />
       )}
@@ -74,8 +83,9 @@ export function TodayTaskRow({
           )}
         </p>
       </div>
-      {/* Quieter than the task: they are needed now and then, the task always. */}
-      <div className="flex flex-wrap items-center gap-1 [&_button]:px-3 [&_button]:text-secondary [&_button]:text-muted-foreground [&_button]:hover:text-foreground">
+      {/* Quieter than the task: they are needed now and then, the task always. On a phone they
+          go under it, so the title keeps the width. */}
+      <div className="flex flex-wrap items-center gap-1 max-sm:w-full max-sm:pl-6 [&_button]:px-3 [&_button]:text-secondary [&_button]:text-muted-foreground [&_button]:hover:text-foreground">
         {actions}
       </div>
     </li>

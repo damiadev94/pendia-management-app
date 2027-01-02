@@ -1,7 +1,7 @@
 import type { ProjectStatus, ProjectType, TaskKind } from './domain'
 
-// Data shapes that cross IPC. Services in main are typed against these, so the
-// compiler checks that the database rows still fit what the renderer expects.
+// Data shapes that cross the network. Services are typed against these, so the
+// compiler checks that the database rows still fit what the browser expects.
 
 export interface ProjectRecord {
   id: number
@@ -116,7 +116,7 @@ export interface DueSoonItem {
 export interface TodayView {
   day: string
   load: DayLoad
-  /** "Las tres de hoy", done ones included (they count for R2). */
+  /** "Prioridad", done ones included (they count for R2). */
   top: TodayTask[]
   /** "Si queda tiempo": planned for today, not top. */
   others: TodayTask[]
@@ -135,11 +135,19 @@ export interface InboxRecord {
   createdAt: Date
 }
 
-export interface ShortcutStatus {
-  /** Electron accelerator, e.g. "Control+Alt+Space". */
-  accelerator: string
-  /** False when another program holds it: capture from other programs does not work. */
-  registered: boolean
+/** A note with its sorting data, as stored. */
+export interface InboxRow extends InboxRecord {
+  processedAt: Date | null
+  taskId: number | null
+}
+
+/** All the person's data: what a copy holds and what the import reads. Never the login. */
+export interface BackupData {
+  version: 1
+  projects: ProjectRecord[]
+  tasks: TaskRecord[]
+  inbox: InboxRow[]
+  settings: { dailyCapacityMinutes: number; captureShortcut: string; theme: string }
 }
 
 export interface SearchResults {

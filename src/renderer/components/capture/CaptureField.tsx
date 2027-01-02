@@ -14,19 +14,10 @@ interface CaptureFieldProps {
   onChange: (value: string) => void
   /** Enter with the "@" list closed. */
   onSubmit: () => void
-  /** Esc with the "@" list closed. */
-  onEscape?: () => void
   today: string
   projects: ProjectSummary[]
   inputRef: RefObject<HTMLInputElement | null>
   label: ReactNode
-  /** Hide the label visually (the capture window has no room for it); it stays for screen readers. */
-  labelHidden?: boolean
-  large?: boolean
-  /** The "@" list takes room instead of floating over what follows (the capture window grows). */
-  listInFlow?: boolean
-  /** On the same line as the help, at the right. */
-  helpAside?: ReactNode
   /** Shown under the field, after the help, e.g. an error. */
   footer?: ReactNode
 }
@@ -41,15 +32,10 @@ export function CaptureField({
   value,
   onChange,
   onSubmit,
-  onEscape,
   today,
   projects,
   inputRef,
   label,
-  labelHidden = false,
-  large = false,
-  listInFlow = false,
-  helpAside,
   footer
 }: CaptureFieldProps): React.JSX.Element {
   const id = useId()
@@ -106,9 +92,6 @@ export function CaptureField({
     if (event.key === 'Enter') {
       event.preventDefault()
       onSubmit()
-    } else if (event.key === 'Escape' && onEscape) {
-      event.preventDefault()
-      onEscape()
     }
   }
 
@@ -117,7 +100,7 @@ export function CaptureField({
 
   return (
     <div className="grid gap-2">
-      <label htmlFor={id} className={cn('font-medium', labelHidden && 'sr-only')}>
+      <label htmlFor={id} className="font-medium">
         {label}
       </label>
       <div className="relative">
@@ -143,20 +126,14 @@ export function CaptureField({
           onKeyDown={handleKeyDown}
           onBlur={() => setListDismissed(true)}
           onFocus={() => setListDismissed(false)}
-          className={cn(
-            'w-full min-w-0 rounded-[var(--radius)] border border-input bg-background px-3 placeholder:text-muted-foreground',
-            large ? 'h-12 text-top-task' : 'h-control'
-          )}
+          className="h-control w-full min-w-0 rounded-[var(--radius)] border border-input bg-background px-3 placeholder:text-muted-foreground"
         />
         <ul
           id={listId}
           role="listbox"
           aria-label="Proyectos"
           hidden={!listOpen}
-          className={cn(
-            'mt-1 max-h-60 overflow-y-auto rounded-[var(--radius)] border border-border bg-background py-1',
-            !listInFlow && 'absolute inset-x-0 top-full z-10'
-          )}
+          className="absolute inset-x-0 top-full z-10 mt-1 max-h-60 overflow-y-auto rounded-[var(--radius)] border border-border bg-background py-1"
         >
           {listOpen &&
             options.map((project, index) => (
@@ -183,12 +160,9 @@ export function CaptureField({
       <p id={`${id}-understood`} hidden={understood === null} className="text-secondary">
         {understood}
       </p>
-      <div className="flex flex-wrap items-center justify-between gap-x-4">
-        <p id={`${id}-help`} className="text-secondary text-muted-foreground">
-          {HELP}
-        </p>
-        {helpAside}
-      </div>
+      <p id={`${id}-help`} className="text-secondary text-muted-foreground">
+        {HELP}
+      </p>
       {footer}
     </div>
   )

@@ -1,49 +1,129 @@
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { spawn, type ChildProcess } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
-import {
-  _electron as electron,
-  expect,
-  type ElectronApplication,
-  type Page
-} from '@playwright/test'
+import { chromium, expect, type Browser, type Page } from '@playwright/test'
+import type { RpcResult } from '../src/shared/errors'
+import type { RpcChannel, RpcInput, RpcOutput } from '../src/shared/rpc'
 import type { CreateProjectInput, CreateTaskInput } from '../src/shared/schemas'
+import { LOCAL_ACCOUNT } from '../src/server/local-account'
+
+declare global {
+  interface Window {
+    /** Only in the tests: one function per channel, with the page's own session. */
+    api: { [C in RpcChannel]: (input: RpcInput<C>) => Promise<RpcResult<RpcOutput<C>>> }
+  }
+}
 
 export interface RunningApp {
-  app: ElectronApplication
   page: Page
+  browser: Browser
+  origin: string
   close: () => Promise<void>
 }
 
-/** Starts the built app with an empty, throwaway data folder. */
-export async function launchApp(): Promise<RunningApp> {
-  const dataDirectory = mkdtempSync(join(tmpdir(), 'organizador-e2e-'))
-  const app = await electron.launch({
-    args: ['.'],
-    env: { ...process.env, ORGANIZADOR_DATA_DIR: dataDirectory }
+interface LaunchOptions {
+  viewport?: { width: number; height: number }
+  /** A phone: touch instead of a mouse. */
+  touch?: boolean
+  /** Stay on the login screen. */
+  signedOut?: boolean
+}
+
+/** Starts the built app over an empty, throwaway database and signs in. */
+export async function launchApp({
+  viewport = { width: 1280, height: 820 },
+  touch = false,
+  signedOut = false
+}: LaunchOptions = {}): Promise<RunningApp> {
+  const dataDirectory = mkdtempSync(join(tmpdir(), 'pendia-e2e-'))
+  const port = await findFreePort()
+  const server = await startServer(port, join(dataDirectory, 'pendia.db'))
+  const origin = `http://localhost:${port}`
+
+  const browser = await chromium
+    .launch({
+      // A browser already installed, where Playwright cannot download its own.
+      executablePath: process.env['CHROMIUM_PATH']
+    })
+    .catch((error: unknown) => {
+      // Without this the server would outlive the failed test.
+      server.kill()
+      throw error
+    })
+  const context = await browser.newContext({
+    viewport,
+    hasTouch: touch,
+    isMobile: touch,
+    locale: 'es-AR',
+    timezoneId: 'America/Argentina/Buenos_Aires'
   })
-  currentApp = app
-  const page = await findWindow(app, 'index.html')
-  await page.waitForLoadState('domcontentloaded')
-  await waitUntilReady(page)
+  await context.addInitScript(() => {
+    window.api = new Proxy({} as Window['api'], {
+      get: (_target, channel) => async (input: unknown) => {
+        const response = await fetch(`/api/rpc/${String(channel)}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(input)
+        })
+        return ((await response.json()) as { result: unknown }).result
+      }
+    })
+  })
+  const page = await context.newPage()
+  await page.goto(origin)
+  if (!signedOut) {
+    await signIn(page)
+    await waitUntilReady(page)
+  }
   return {
-    app,
     page,
+    browser,
+    origin,
     close: async () => {
-      await app.close()
+      await browser.close()
+      server.kill()
+      await new Promise((resolve) => server.once('exit', resolve))
       rmSync(dataDirectory, { recursive: true, force: true })
     }
   }
 }
 
-/** The window whose page is `file`: the main one (index.html) or the capture one (capture.html). */
-export async function findWindow(app: ElectronApplication, file: string): Promise<Page> {
-  const matches = (page: Page): boolean => page.url().endsWith(`/${file}`)
-  await expect.poll(() => app.windows().some(matches), { timeout: 15_000 }).toBe(true)
-  const page = app.windows().find(matches)
-  if (!page) throw new Error(`No window for ${file}`)
-  return page
+export async function signIn(page: Page, password = LOCAL_ACCOUNT.password): Promise<void> {
+  await page.getByLabel('Email').fill(LOCAL_ACCOUNT.email)
+  await page.getByLabel('Contraseña').fill(password)
+  await page.getByRole('button', { name: 'Entrar' }).click()
+}
+
+function findFreePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const probe = createServer()
+    probe.once('error', reject)
+    probe.listen(0, () => {
+      const address = probe.address()
+      probe.close(() => {
+        if (address && typeof address === 'object') resolve(address.port)
+        else reject(new Error('No free port'))
+      })
+    })
+  })
+}
+
+async function startServer(port: number, databasePath: string): Promise<ChildProcess> {
+  const server = spawn(
+    process.execPath,
+    ['--import', 'tsx', 'scripts/serve.ts', String(port), databasePath],
+    { stdio: ['ignore', 'pipe', 'inherit'] }
+  )
+  await new Promise<void>((resolve, reject) => {
+    server.stdout.on('data', (chunk: Buffer) => {
+      if (chunk.toString().includes('Listo')) resolve()
+    })
+    server.once('exit', (code) => reject(new Error(`The test server stopped (${code})`)))
+  })
+  return server
 }
 
 /** Seeds through window.api, so data passes the same Zod validation as the UI. */
@@ -83,22 +163,20 @@ async function waitUntilReady(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { level: 1, name: 'Hoy' })).toBeFocused()
 }
 
-/** Reloads the window so seeded data shows, and waits until it accepts keys again. */
+/** Opens the page again at Hoy so seeded data shows, and waits until it accepts keys again. */
 export async function reloadApp(page: Page): Promise<void> {
-  await page.reload()
+  await page.goto(new URL('/', page.url()).href)
   await waitUntilReady(page)
 }
 
 export async function goToProjects(page: Page): Promise<void> {
-  await page.keyboard.press('Control+2')
+  await page.keyboard.press('Alt+2')
   await expect(page.getByRole('heading', { level: 1, name: 'Proyectos' })).toBeFocused()
 }
 
 /** WCAG 2.2 A and AA, as DESIGN.md §10 asks. */
 export async function expectNoAxeViolations(page: Page, context: string): Promise<void> {
-  // Legacy mode: Electron does not let axe open the extra page it uses to merge frame results.
   const results = await new AxeBuilder({ page })
-    .setLegacyMode(true)
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'])
     .analyze()
   const summary = results.violations.map(
@@ -108,29 +186,14 @@ export async function expectNoAxeViolations(page: Page, context: string): Promis
   expect(summary, `axe violations in: ${context}`).toEqual([])
 }
 
-/**
- * Optional screenshots for manual review (grayscale check, zoom). Uses Electron's own
- * capturePage: Playwright's screenshot crops the image when the window is zoomed.
- */
+/** Optional screenshots for manual review: set E2E_SCREENSHOTS_DIR. */
 export async function saveScreenshot(page: Page, name: string): Promise<void> {
   const directory = process.env['E2E_SCREENSHOTS_DIR']
   if (!directory) return
   mkdirSync(directory, { recursive: true })
-  const app = currentApp
-  if (!app) throw new Error('saveScreenshot needs an app started with launchApp')
   await page.waitForTimeout(150)
-  // The window showing this page: there are two (main and capture).
-  const png = await app.evaluate(async ({ BrowserWindow }, url) => {
-    const window = BrowserWindow.getAllWindows().find(
-      (candidate) => candidate.webContents.getURL() === url
-    )
-    const image = await window?.webContents.capturePage()
-    return image?.toPNG().toString('base64') ?? ''
-  }, page.url())
-  writeFileSync(join(directory, `${name}.png`), Buffer.from(png, 'base64'))
+  await page.screenshot({ path: join(directory, `${name}.png`) })
 }
-
-let currentApp: ElectronApplication | undefined
 
 /** Same view without color: everything must still be understandable (DESIGN.md §10). */
 export async function saveGrayscaleScreenshot(page: Page, name: string): Promise<void> {

@@ -1,6 +1,6 @@
-# App de organización personal (nombre a definir)
+# Pendia
 
-App de escritorio para una sola persona. Organiza trabajo, proyectos, finanzas personales y estudio. Funciona sin internet y guarda todo en la PC.
+App web para una sola persona. Organiza trabajo, proyectos, finanzas personales y estudio. Corre en Vercel, guarda los datos en Turso y se entra con una única cuenta. Hasta la 1.3.0 fue una app de escritorio (Electron): está en el historial de `main`.
 
 **Principio:** todo cuelga de un proyecto. Si una función nueva necesita su propio sistema aparte, no entra.
 
@@ -17,31 +17,33 @@ App de escritorio para una sola persona. Organiza trabajo, proyectos, finanzas p
 
 **Etapa 4, ya hecho:** estadios y subtareas (R10), con "Copiar estadios de…".
 
-**Fuera del proyecto:** login, multiusuario, nube, servidor, colaboración, widgets configurables.
+**Fuera del proyecto:** registro, multiusuario, colaboración, uso sin conexión, widgets configurables.
 
 ## Stack
 
-Electron, React, Vite y TypeScript estricto, con la plantilla de `electron-vite`. SQLite con `better-sqlite3` y Drizzle. Zod en los límites. TanStack Query para leer datos. Tailwind y shadcn/ui. Vitest. `electron-builder` para el `.exe`.
+React, Vite y TypeScript estricto. Servidor: una función de Vercel con Hono. Base: Turso (libSQL, compatible con SQLite) con Drizzle. Login: Better Auth. Zod en los límites. TanStack Query para leer datos. Tailwind y shadcn/ui. Vitest y Playwright.
 
-No sumar Redux, Zustand ni Next.js: el estado vive en SQLite y lo lee TanStack Query. Para lo local alcanza `useState`.
+No sumar Redux, Zustand ni Next.js: el estado vive en la base y lo lee TanStack Query. Para lo local alcanza `useState`.
 
 ## Estructura
 
 ```
 src/
-  main/            Proceso principal: único que toca la base y los archivos
-    db/            schema.ts, client.ts, migraciones
-    services/      Reglas de negocio y consultas: projects, tasks, inbox, settings
-    ipc.ts         Canales: valida con Zod y llama al servicio
-    backup.ts
-  preload/         Expone window.api tipada, nada más
+  server/          Único que toca la base
+    db/            schema.ts, client.ts, migrate.ts, migraciones
+    services/      Reglas de negocio y consultas: projects, tasks, inbox, today, undo, backup
+    rpc.ts         Canales: valida con Zod y llama al servicio, en una transacción
+    auth.ts        Login de una sola cuenta
+    app.ts         Rutas: entrar, salir y /api/rpc/<canal>
+    vercel.ts      Entrada en Vercel. local.ts: la misma app sobre un archivo, para desarrollo y tests
   renderer/        React
-    screens/       Hoy, Proyectos, Proyecto
+    screens/       Entrar, Hoy, Proyectos, Proyecto
     components/
-  shared/          Esquemas Zod, tipos y parseCapture.ts
+  shared/          Esquemas Zod, tipos, contrato de canales (rpc.ts) y parseCapture.ts
+scripts/           preparar, restaurar, build-vercel
 ```
 
-Flujo único: pantalla → `window.api` → `ipc.ts` → servicio → base.
+Flujo único: pantalla → `callApi` → `/api/rpc/<canal>` → `rpc.ts` → servicio → base.
 
 ## Reglas de datos
 
@@ -67,40 +69,25 @@ Flujo único: pantalla → `window.api` → `ipc.ts` → servicio → base.
 | `30m`, `2h` | Duración estimada |
 | `pagué`, `gasté`, `cobré`, `$` | Movimiento de plata: queda en la bandeja hasta la etapa 2 |
 
-Atajo global `Ctrl+Alt+Espacio`, configurable. No usar `Ctrl+Espacio`: pisa el autocompletado de VS Code. Si `globalShortcut.register` devuelve `false`, avisar y pedir otro.
-
 ## Base y copias
 
-- Al abrir: `journal_mode = WAL`, `foreign_keys = ON`, copiar la base si hay migraciones pendientes, correrlas y crear la fila de `settings` si falta.
-- Ubicación: en el `.exe` portable, `datos/` junto al ejecutable, usando `process.env.PORTABLE_EXECUTABLE_DIR`. En desarrollo, `app.getPath('userData')`.
-- Copia diaria al abrir con `db.backup()`; conservar las últimas 14. No copiar el `.db` a mano mientras está abierto.
-- Nunca poner la base activa en Drive, OneDrive o Dropbox. Las copias sí.
-- Una sola ventana de la app a la vez: `app.requestSingleInstanceLock()`.
-- Las migraciones ya usadas no se editan: se agrega otra.
-- **Ninguna migración puede recrear una tabla.** Con `foreign_keys = ON`, el `DROP TABLE` que genera Drizzle borra también las filas hijas: recrear `projects` borraría todas las tareas. Agregar columnas con valor por defecto y sin `CHECK`; la regla va en el servicio. Hay un test que lo controla.
-- Actualizar es copiar el `.exe` nuevo junto a `datos/`. No cambiar el nombre `organizador.db`, la carpeta `datos/` ni `appId`.
+- Cada consulta viaja por internet: nada de una consulta por fila dentro de un bucle. Usar una sola sentencia (`writeOrder`, `restoreSnapshot`).
+- Cada escritura va en una transacción con su entrada de "deshacer" (`undo_entry`). No guardar nada en memoria del servidor: el pedido siguiente puede caer en otra instancia.
+- Las migraciones corren solas al desplegar en producción. Las ya usadas no se editan: se agrega otra.
+- **Ninguna migración puede recrear una tabla.** Con las claves foráneas activas, el `DROP TABLE` que genera Drizzle borra también las filas hijas: recrear `projects` borraría todas las tareas. Agregar columnas con valor por defecto y sin `CHECK`; la regla va en el servicio. Hay un test que lo controla.
+- Copia diaria al abrir la app, en la tabla `backups`; se conservan 14. No incluye el login. `npm run restaurar` vuelve a una.
+- `npm run dev` y los tests usan un archivo local. Solo `preparar`, `restaurar` y el despliegue llegan a Turso.
 
-## Seguridad de Electron
+## Seguridad
 
-`contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`. El preload expone funciones concretas, nunca `ipcRenderer`. Todo lo que llega a `ipc.ts` se valida con Zod. Los enlaces externos se abren en el navegador.
+- **El repo es público:** nunca subir datos, copias, `.env.produccion` ni claves.
+- Sin sesión no responde ningún canal. Todo lo que llega a `rpc.ts` se valida con Zod, y se rechazan pedidos de otro origen.
+- No hay registro. De Better Auth solo están abiertas entrar y salir; lo demás da 404.
+- La contraseña la escribe la persona en `npm run preparar`. No pedirla ni guardarla en otro lado.
 
 ## Interfaz
 
 Hay tres estilos visuales (`settings.theme`): los colores, sombras y formas salen solo de `tokens.css`, y todo cambio visual se prueba en los tres. Leer `DESIGN.md` antes de tocar cualquier pantalla. Define colores, medidas, pantallas, estados vacíos, teclado y el control final. En la etapa 1 el menú muestra solo Hoy y Proyectos, sin secciones vacías ni números de plata.
-
-## Orden de trabajo, etapa 1
-
-1. Ventana, base, migraciones y copia diaria.
-2. Servicios de proyectos y tareas, con tests de R2, R3 y R5.
-3. Proyectos y detalle.
-4. Hoy, con R7 y R8.
-5. Captura: `parseCapture`, ventana con atajo global y bandeja.
-6. Búsqueda (`Ctrl+K`) y deshacer en todas las acciones.
-7. `.exe` portable probado fuera de la carpeta del proyecto.
-
-Terminar y mostrar cada paso antes de empezar el siguiente.
-
-**La etapa 1 está lista cuando:** se abre el `.exe`, se captura algo desde otro programa, se ordena en un proyecto, aparece en Hoy, se cierra la app y al volver sigue ahí.
 
 ## Etapa 2, solo para no contradecirla
 

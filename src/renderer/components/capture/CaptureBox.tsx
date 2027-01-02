@@ -1,10 +1,7 @@
 import { useRef, useState } from 'react'
-import { formatShortcut } from '@shared/accelerator'
 import { Button } from '@renderer/components/ui/button'
 import { useProjects, useWrite } from '@renderer/queries/projects'
-import { useShortcut } from '@renderer/queries/inbox'
 import { CaptureField } from './CaptureField'
-import { ShortcutDialog } from './ShortcutDialog'
 
 interface CaptureBoxProps {
   today: string
@@ -14,7 +11,6 @@ interface CaptureBoxProps {
 /** The capture zone at the top of Hoy. Enter saves to the inbox and the field is ready again. */
 export function CaptureBox({ today, onOpenInbox }: CaptureBoxProps): React.JSX.Element {
   const { data: projects = [] } = useProjects('activo')
-  const { data: shortcut } = useShortcut()
   const [text, setText] = useState('')
   const [savedCount, setSavedCount] = useState(0)
   const capture = useWrite('inbox:capture', { inlineError: true })
@@ -46,22 +42,6 @@ export function CaptureBox({ today, onOpenInbox }: CaptureBoxProps): React.JSX.E
         projects={projects}
         inputRef={inputRef}
         label="Anotá lo que sea. Después lo ordenás en la bandeja."
-        helpAside={
-          shortcut && (
-            <p className="flex items-center gap-1 text-secondary text-muted-foreground">
-              {shortcut.registered
-                ? `Desde otro programa: ${formatShortcut(shortcut.accelerator)}`
-                : 'El atajo para capturar no funciona.'}
-              <ShortcutDialog
-                trigger={
-                  <Button variant="ghost" className="-mr-4 text-secondary">
-                    Cambiar atajo
-                  </Button>
-                }
-              />
-            </p>
-          )
-        }
         footer={
           // Always in the page, so it is announced; the counter makes each save a new message.
           <p role="status" className="flex items-center gap-2">

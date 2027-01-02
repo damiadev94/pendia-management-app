@@ -23,20 +23,20 @@ export function ProjectsTable({
   return (
     <table aria-labelledby={labelledBy} className="w-full table-fixed border-collapse">
       <colgroup>
-        <col className="w-[34%]" />
-        <col />
-        <col className="w-36" />
-        <col className="w-28" />
+        <col className="sm:w-[34%]" />
+        <col className="max-sm:hidden" />
+        <col className="w-36 max-sm:hidden" />
+        <col className="w-24 sm:w-28" />
       </colgroup>
       <thead>
         <tr className="border-b border-border text-left text-secondary text-muted-foreground">
           <th scope="col" className="py-2 pr-4 font-medium">
             Proyecto
           </th>
-          <th scope="col" className="py-2 pr-4 font-medium">
+          <th scope="col" className="py-2 pr-4 font-medium max-sm:hidden">
             Próxima acción
           </th>
-          <th scope="col" className="py-2 pr-4 font-medium">
+          <th scope="col" className="py-2 pr-4 font-medium max-sm:hidden">
             Fecha
           </th>
           <th scope="col" className="py-2 text-right font-medium">
@@ -46,7 +46,6 @@ export function ProjectsTable({
       </thead>
       <tbody>
         {projects.map((project) => {
-          const due = project.dueDate ? describeDueDate(project.dueDate, today) : null
           return (
             <tr
               key={project.id}
@@ -55,7 +54,7 @@ export function ProjectsTable({
             >
               <td className="py-2 pr-4 break-words">
                 <a
-                  href={`#proyecto-${project.id}`}
+                  href={`/proyectos/${project.id}`}
                   data-project-link={project.id}
                   onClick={(event) => {
                     event.preventDefault()
@@ -66,40 +65,19 @@ export function ProjectsTable({
                 >
                   {project.name}
                 </a>
+                {/* On a phone there is no room for these columns: they go under the name. */}
+                <div className="text-secondary sm:hidden">
+                  <NextActionCell project={project} onAddTask={onAddTask} />
+                  <div>
+                    <DueCell project={project} today={today} />
+                  </div>
+                </div>
               </td>
-              <td className="py-2 pr-4 break-words">
-                {project.nextAction ? (
-                  project.nextAction.title
-                ) : project.missingNextAction ? (
-                  <span className="flex flex-wrap items-center gap-3">
-                    <span className="font-medium text-warning">Sin próxima acción</span>
-                    <Button
-                      aria-label={`Agregar tarea a ${project.name}`}
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        onAddTask(project.id)
-                      }}
-                    >
-                      Agregar
-                    </Button>
-                  </span>
-                ) : (
-                  <span className="text-muted-foreground">Sin tareas pendientes</span>
-                )}
+              <td className="py-2 pr-4 break-words max-sm:hidden">
+                <NextActionCell project={project} onAddTask={onAddTask} />
               </td>
-              <td className="py-2 pr-4">
-                {project.ongoing ? (
-                  'Continuo'
-                ) : due ? (
-                  <span
-                    className={due.overdue ? 'font-medium text-warning' : undefined}
-                    title={project.dueDate ? formatShortDay(project.dueDate) : undefined}
-                  >
-                    {due.text}
-                  </span>
-                ) : (
-                  <span className="text-muted-foreground">Sin fecha</span>
-                )}
+              <td className="py-2 pr-4 max-sm:hidden">
+                <DueCell project={project} today={today} />
               </td>
               <td className="py-2 text-right tabular-nums">
                 {project.totalTaskCount === 0 ? (
@@ -116,5 +94,62 @@ export function ProjectsTable({
         })}
       </tbody>
     </table>
+  )
+}
+
+function NextActionCell({
+  project,
+  onAddTask
+}: {
+  project: ProjectSummary
+  onAddTask: (projectId: number) => void
+}): React.JSX.Element {
+  return (
+    <>
+      {project.nextAction ? (
+        project.nextAction.title
+      ) : project.missingNextAction ? (
+        <span className="flex flex-wrap items-center gap-3">
+          <span className="font-medium text-warning">Sin próxima acción</span>
+          <Button
+            aria-label={`Agregar tarea a ${project.name}`}
+            onClick={(event) => {
+              event.stopPropagation()
+              onAddTask(project.id)
+            }}
+          >
+            Agregar
+          </Button>
+        </span>
+      ) : (
+        <span className="text-muted-foreground">Sin tareas pendientes</span>
+      )}
+    </>
+  )
+}
+
+function DueCell({
+  project,
+  today
+}: {
+  project: ProjectSummary
+  today: string
+}): React.JSX.Element {
+  const due = project.dueDate ? describeDueDate(project.dueDate, today) : null
+  return (
+    <>
+      {project.ongoing ? (
+        'Continuo'
+      ) : due ? (
+        <span
+          className={due.overdue ? 'font-medium text-warning' : undefined}
+          title={project.dueDate ? formatShortDay(project.dueDate) : undefined}
+        >
+          {due.text}
+        </span>
+      ) : (
+        <span className="text-muted-foreground">Sin fecha</span>
+      )}
+    </>
   )
 }

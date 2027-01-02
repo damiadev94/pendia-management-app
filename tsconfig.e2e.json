@@ -2,23 +2,19 @@
   "extends": "@electron-toolkit/tsconfig/tsconfig.node.json",
   "include": [
     "e2e/**/*",
-    "e2e-packaged/**/*",
     "playwright.config.ts",
-    "playwright.packaged.config.ts",
     "src/shared/**/*",
-    "src/preload/*.d.ts"
+    "src/server/local-account.ts"
   ],
   "compilerOptions": {
     "composite": true,
-    "lib": [
-      "ESNext",
-      "DOM",
-      "DOM.Iterable"
-    ],
-    "types": [
-      "node"
-    ],
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "types": ["node"],
     "noImplicitAny": true,
-    "noUncheckedIndexedAccess": true
+    "noUncheckedIndexedAccess": true,
+    "baseUrl": ".",
+    "paths": {
+      "@shared/*": ["src/shared/*"]
+    }
   }
 }
